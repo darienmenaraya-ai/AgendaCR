@@ -22,13 +22,9 @@ const directorySearchSchema = z.object({
   q: z.string().trim().max(80).optional(),
 });
 
-export default async function BusinessesDirectoryPage({
+export default function BusinessesDirectoryPage({
   searchParams,
 }: BusinessesDirectoryPageProps) {
-  await connection();
-  const { auth } = await import("@/lib/auth");
-  const session = await auth.api.getSession({ headers: await headers() });
-
   return (
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
       <header className="border-b border-[#e8ede8] bg-white/75">
@@ -40,12 +36,16 @@ export default async function BusinessesDirectoryPage({
           >
             <BrandLogo className="h-8 w-auto sm:h-9" />
           </Link>
-          <Link
-            className="text-sm font-semibold text-[#34735e] hover:underline"
-            href={session ? "/inicio" : "/iniciar-sesion"}
+          <Suspense
+            fallback={
+              <span
+                aria-label="Cargando cuenta"
+                className="h-5 w-24 animate-pulse rounded bg-[#e8ede8]"
+              />
+            }
           >
-            {session ? "Mi espacio" : "Iniciar sesión"}
-          </Link>
+            <DirectoryAccountLink />
+          </Suspense>
         </div>
       </header>
 
@@ -66,6 +66,21 @@ export default async function BusinessesDirectoryPage({
         </Suspense>
       </section>
     </main>
+  );
+}
+
+async function DirectoryAccountLink() {
+  await connection();
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  return (
+    <Link
+      className="text-sm font-semibold text-[#34735e] hover:underline"
+      href={session ? "/inicio" : "/iniciar-sesion"}
+    >
+      {session ? "Mi espacio" : "Iniciar sesión"}
+    </Link>
   );
 }
 
