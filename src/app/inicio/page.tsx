@@ -223,6 +223,8 @@ async function AuthenticatedHome() {
   const clientAppointments = await db
     .select({
       id: appointments.id,
+      businessId: appointments.businessId,
+      serviceId: appointments.serviceId,
       businessName: businesses.name,
       timeZone: businesses.timezone,
       serviceName: services.name,
@@ -283,7 +285,7 @@ async function AuthenticatedHome() {
 
   return (
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 sm:px-10">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-5 sm:px-10">
         <Link
           href="/inicio"
           aria-label="AgendaCR, ir a mi panel"
@@ -291,7 +293,18 @@ async function AuthenticatedHome() {
         >
           <BrandLogo className="h-8 w-auto sm:h-9" />
         </Link>
-        <SignOutButton />
+        <nav
+          aria-label="Navegación de cuenta"
+          className="flex items-center gap-2"
+        >
+          <Link
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#dce5df] px-3 text-sm font-semibold text-[#35554c] transition hover:bg-white sm:px-4"
+            href="/negocios"
+          >
+            Explorar negocios
+          </Link>
+          <SignOutButton />
+        </nav>
       </header>
 
       <section className="mx-auto max-w-6xl px-6 pb-16 pt-12 sm:px-10 sm:pt-16">

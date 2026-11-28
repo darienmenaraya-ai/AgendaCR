@@ -21,6 +21,7 @@ const getPublicBusiness = cache(async (slug: string) => {
   const [business] = await db
     .select({
       id: businesses.id,
+      ownerId: businesses.ownerId,
       name: businesses.name,
       slug: businesses.slug,
       timezone: businesses.timezone,
@@ -103,6 +104,22 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
   const publicServices = activeServices;
   const { auth } = await import("@/lib/auth");
   const session = await auth.api.getSession({ headers: await headers() });
+  const { staff } = await import("@/db/schema");
+  const [staffMembership] = session
+    ? await db
+        .select({ id: staff.id })
+        .from(staff)
+        .where(
+          and(
+            eq(staff.businessId, business.id),
+            eq(staff.userId, session.user.id),
+            eq(staff.active, true),
+          ),
+        )
+        .limit(1)
+    : [];
+  const isBusinessMember =
+    session?.user.id === business.ownerId || Boolean(staffMembership);
   const today = getLocalDateForInstant(new Date(), business.timezone);
   const whatsappDigits = business.whatsapp?.replace(/\D/g, "") ?? "";
   const whatsappNumber =
@@ -136,12 +153,23 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
             <BrandLogo className="h-8 w-auto sm:h-9" />
           </Link>
           {session ? (
-            <Link
-              className="text-sm font-semibold text-[#34735e] hover:underline"
-              href="/inicio"
+            <nav
+              aria-label="Navegación de cuenta"
+              className="flex items-center gap-4"
             >
-              Mi espacio
-            </Link>
+              <Link
+                className="text-sm font-semibold text-[#34735e] hover:underline"
+                href="/negocios"
+              >
+                Explorar negocios
+              </Link>
+              <Link
+                className="text-sm font-semibold text-[#34735e] hover:underline"
+                href="/inicio"
+              >
+                Mi espacio
+              </Link>
+            </nav>
           ) : (
             <Link
               className="text-sm font-semibold text-[#34735e] hover:underline"
@@ -217,75 +245,99 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
         </div>
 
         <section className="h-fit rounded-[24px] border border-[#e2eae4] bg-white p-5 shadow-[0_18px_60px_rgba(30,67,55,0.08)] sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#34735e]">
-            ELIGE TU ESPACIO
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-            Solicita una cita
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-[#52645d]">
-            {publicServices.length === 0
-              ? "Este negocio todavía no tiene servicios para reservar."
-              : session
-                ? "Selecciona un horario libre y envía tu solicitud al negocio."
-                : "Puedes consultar los servicios y sus precios. Para solicitar una cita necesitas una cuenta."}
-          </p>
-
-          {session ? (
-            publicServices.length > 0 ? (
-              <div className="mt-7">
-                <BookingForm
-                  businessId={business.id}
-                  services={publicServices}
-                  timeZone={business.timezone}
-                  today={today}
-                  assistantConfigured={Boolean(process.env.AI_API_KEY)}
-                />
-              </div>
-            ) : (
-              <p className="mt-7 rounded-xl border border-[#e2eae4] bg-[#f7f9f6] p-4 text-sm leading-6 text-[#52645d]">
-                Vuelve más adelante o contacta directamente al negocio para
-                consultar sus servicios.
+          {isBusinessMember ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#34735e]">
+                TU NEGOCIO
               </p>
-            )
-          ) : publicServices.length > 0 ? (
-            <div className="mt-7 space-y-4">
-              <button
-                className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-xl bg-[#e5ebe7] px-5 text-sm font-semibold text-[#718078]"
-                disabled
-                type="button"
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                Aquí administras, no reservas
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[#52645d]">
+                Esta página es el perfil público de tu negocio. Para revisar y
+                gestionar sus citas, abre tu espacio de trabajo.
+              </p>
+              <Link
+                className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1e5949] px-5 text-sm font-semibold text-white transition hover:bg-[#17483b]"
+                href="/inicio"
               >
-                Solicitar una cita
-              </button>
-              <div
-                className="rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4"
-                role="note"
-              >
-                <p className="text-sm leading-6 text-[#52645d]">
-                  Para solicitar una cita necesitas tener una cuenta e iniciar
-                  sesión. Si todavía no estás registrado, crea tu cuenta gratis.
-                </p>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  <Link
-                    className="flex min-h-11 items-center justify-center rounded-xl bg-[#1e5949] px-4 text-sm font-semibold text-white transition hover:bg-[#17483b]"
-                    href={signUpURL}
-                  >
-                    Crear una cuenta
-                  </Link>
-                  <Link
-                    className="flex min-h-11 items-center justify-center rounded-xl border border-[#dce5df] bg-white px-4 text-sm font-semibold text-[#35554c] transition hover:bg-[#f1f5f1]"
-                    href={signInURL}
-                  >
-                    Iniciar sesión
-                  </Link>
-                </div>
-              </div>
-            </div>
+                Ir a mi espacio
+              </Link>
+            </>
           ) : (
-            <p className="mt-7 rounded-xl border border-[#e2eae4] bg-[#f7f9f6] p-4 text-sm leading-6 text-[#52645d]">
-              Las reservas estarán disponibles cuando el negocio publique sus
-              servicios.
-            </p>
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#34735e]">
+                ELIGE TU ESPACIO
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                Solicita una cita
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[#52645d]">
+                {publicServices.length === 0
+                  ? "Este negocio todavía no tiene servicios para reservar."
+                  : session
+                    ? "Selecciona un horario libre y envía tu solicitud al negocio."
+                    : "Puedes consultar los servicios y sus precios. Para solicitar una cita necesitas una cuenta."}
+              </p>
+
+              {session ? (
+                publicServices.length > 0 ? (
+                  <div className="mt-7">
+                    <BookingForm
+                      businessId={business.id}
+                      services={publicServices}
+                      timeZone={business.timezone}
+                      today={today}
+                      assistantConfigured={Boolean(process.env.AI_API_KEY)}
+                    />
+                  </div>
+                ) : (
+                  <p className="mt-7 rounded-xl border border-[#e2eae4] bg-[#f7f9f6] p-4 text-sm leading-6 text-[#52645d]">
+                    Vuelve más adelante o contacta directamente al negocio para
+                    consultar sus servicios.
+                  </p>
+                )
+              ) : publicServices.length > 0 ? (
+                <div className="mt-7 space-y-4">
+                  <button
+                    className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-xl bg-[#e5ebe7] px-5 text-sm font-semibold text-[#718078]"
+                    disabled
+                    type="button"
+                  >
+                    Solicitar una cita
+                  </button>
+                  <div
+                    className="rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4"
+                    role="note"
+                  >
+                    <p className="text-sm leading-6 text-[#52645d]">
+                      Para solicitar una cita necesitas tener una cuenta e
+                      iniciar sesión. Si todavía no estás registrado, crea tu
+                      cuenta gratis.
+                    </p>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                      <Link
+                        className="flex min-h-11 items-center justify-center rounded-xl bg-[#1e5949] px-4 text-sm font-semibold text-white transition hover:bg-[#17483b]"
+                        href={signUpURL}
+                      >
+                        Crear una cuenta
+                      </Link>
+                      <Link
+                        className="flex min-h-11 items-center justify-center rounded-xl border border-[#dce5df] bg-white px-4 text-sm font-semibold text-[#35554c] transition hover:bg-[#f1f5f1]"
+                        href={signInURL}
+                      >
+                        Iniciar sesión
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-7 rounded-xl border border-[#e2eae4] bg-[#f7f9f6] p-4 text-sm leading-6 text-[#52645d]">
+                  Las reservas estarán disponibles cuando el negocio publique
+                  sus servicios.
+                </p>
+              )}
+            </>
           )}
         </section>
       </section>

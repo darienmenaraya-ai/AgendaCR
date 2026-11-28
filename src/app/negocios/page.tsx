@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { and, asc, eq, ilike, or } from "drizzle-orm";
 import { connection } from "next/server";
@@ -21,9 +22,13 @@ const directorySearchSchema = z.object({
   q: z.string().trim().max(80).optional(),
 });
 
-export default function BusinessesDirectoryPage({
+export default async function BusinessesDirectoryPage({
   searchParams,
 }: BusinessesDirectoryPageProps) {
+  await connection();
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers: await headers() });
+
   return (
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
       <header className="border-b border-[#e8ede8] bg-white/75">
@@ -37,9 +42,9 @@ export default function BusinessesDirectoryPage({
           </Link>
           <Link
             className="text-sm font-semibold text-[#34735e] hover:underline"
-            href="/iniciar-sesion"
+            href={session ? "/inicio" : "/iniciar-sesion"}
           >
-            Iniciar sesión
+            {session ? "Mi espacio" : "Iniciar sesión"}
           </Link>
         </div>
       </header>
@@ -67,7 +72,6 @@ export default function BusinessesDirectoryPage({
 async function BusinessesDirectoryList({
   searchParams,
 }: BusinessesDirectoryPageProps) {
-  await connection();
   const rawSearchParams = await searchParams;
   const parsedSearch = directorySearchSchema.safeParse(rawSearchParams);
   const query = parsedSearch.success ? (parsedSearch.data.q ?? "") : "";

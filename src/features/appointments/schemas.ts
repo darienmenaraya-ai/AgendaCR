@@ -21,3 +21,9 @@ export const updateAppointmentStatusSchema = z.object({
 export const cancelMyAppointmentSchema = z.object({
   appointmentId: z.uuid(),
 });
+
+export const rescheduleMyAppointmentSchema = z.object({
+  appointmentId: z.uuid(),
+  staffId: z.uuid(),
+  startsAt: z.iso.datetime({ offset: true }),
+});

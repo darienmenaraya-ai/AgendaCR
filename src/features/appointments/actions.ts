@@ -13,6 +13,7 @@ import {
 import {
   createAppointmentSchema,
   cancelMyAppointmentSchema,
+  rescheduleMyAppointmentSchema,
   updateAppointmentStatusSchema,
 } from "@/features/appointments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -431,6 +432,149 @@ export async function cancelMyAppointmentAction(
     console.error("No se pudo cancelar la cita del cliente.", error);
     return {
       error: "No pudimos cancelar la cita. Inténtalo de nuevo.",
+      success: null,
+    };
+  }
+}
+
+export async function rescheduleMyAppointmentAction(
+  _previousState: AppointmentStatusActionState,
+  formData: FormData,
+): Promise<AppointmentStatusActionState> {
+  const parsed = rescheduleMyAppointmentSchema.safeParse(
+    Object.fromEntries(formData.entries()),
+  );
+  if (!parsed.success) {
+    return {
+      error: "Revisa la fecha y el horario seleccionados.",
+      success: null,
+    };
+  }
+
+  try {
+    const { auth } = await import("@/lib/auth");
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      return {
+        error: "Tu sesión terminó. Inicia sesión de nuevo.",
+        success: null,
+      };
+    }
+
+    const limit = await checkRateLimit({
+      scope: "reschedule-appointment",
+      identifier: session.user.id,
+      maximum: 10,
+      windowSeconds: 600,
+    });
+    if (!limit.allowed) {
+      return {
+        error:
+          "Hiciste varios cambios. Espera unos minutos e inténtalo de nuevo.",
+        success: null,
+      };
+    }
+
+    const { db } = await import("@/db");
+    const { appointments, businesses, services } = await import("@/db/schema");
+    const { and, eq, gt, inArray } = await import("drizzle-orm");
+    const [current] = await db
+      .select({
+        id: appointments.id,
+        businessId: appointments.businessId,
+        serviceId: appointments.serviceId,
+        startsAt: appointments.startsAt,
+        timeZone: businesses.timezone,
+      })
+      .from(appointments)
+      .innerJoin(businesses, eq(appointments.businessId, businesses.id))
+      .innerJoin(services, eq(appointments.serviceId, services.id))
+      .where(
+        and(
+          eq(appointments.id, parsed.data.appointmentId),
+          eq(appointments.clientId, session.user.id),
+          inArray(appointments.status, ["pending", "confirmed"]),
+        ),
+      )
+      .limit(1);
+
+    const cutoff = new Date(Date.now() + 2 * 60 * 60 * 1_000);
+    if (!current || current.startsAt <= cutoff) {
+      return {
+        error: "Solo puedes reprogramar la cita hasta 2 horas antes.",
+        success: null,
+      };
+    }
+
+    const startsAt = new Date(parsed.data.startsAt);
+    if (startsAt <= new Date()) {
+      return { error: "Elige una fecha y hora futuras.", success: null };
+    }
+    const localDate = getLocalDateForInstant(startsAt, current.timeZone);
+    if (!localDate) {
+      return {
+        error: "No pudimos calcular la fecha del negocio.",
+        success: null,
+      };
+    }
+    const availability = await findAvailableSlotsForService({
+      businessId: current.businessId,
+      serviceId: current.serviceId,
+      date: localDate,
+    });
+    if (availability.status !== "ok") {
+      return { error: "El servicio ya no está disponible.", success: null };
+    }
+    const selectedSlot = availability.slots.find(
+      (slot) =>
+        slot.staffId === parsed.data.staffId &&
+        slot.startsAt.getTime() === startsAt.getTime(),
+    );
+    if (!selectedSlot) {
+      return {
+        error: "Ese horario ya no está disponible. Elige otro.",
+        success: null,
+      };
+    }
+
+    const updated = await db
+      .update(appointments)
+      .set({
+        staffId: parsed.data.staffId,
+        startsAt,
+        endsAt: selectedSlot.endsAt,
+      })
+      .where(
+        and(
+          eq(appointments.id, current.id),
+          eq(appointments.clientId, session.user.id),
+          eq(appointments.startsAt, current.startsAt),
+          inArray(appointments.status, ["pending", "confirmed"]),
+          gt(appointments.startsAt, cutoff),
+        ),
+      )
+      .returning({ id: appointments.id });
+
+    if (updated.length === 0) {
+      return {
+        error:
+          "La cita cambió mientras la reprogramabas. Actualiza la página e inténtalo de nuevo.",
+        success: null,
+      };
+    }
+
+    revalidatePath("/inicio");
+    return { error: null, success: "Tu cita fue reprogramada." };
+  } catch (error) {
+    if (hasPostgresCode(error, "23P01")) {
+      return {
+        error: "Ese horario acaba de ser reservado. Elige otro.",
+        success: null,
+      };
+    }
+    console.error("No se pudo reprogramar la cita.", error);
+    return {
+      error: "No pudimos reprogramar la cita. Inténtalo de nuevo.",
       success: null,
     };
   }

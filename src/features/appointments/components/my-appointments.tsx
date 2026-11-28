@@ -1,9 +1,12 @@
 import { ClientCancelButton } from "@/features/appointments/components/client-cancel-button";
+import { ClientRescheduleForm } from "@/features/appointments/components/client-reschedule-form";
 import { ClientPaymentManager } from "@/features/payments/components/client-payment-manager";
 import type { PaymentRecord } from "@/features/payments/types";
 
 type ClientAppointment = {
   id: string;
+  businessId: string;
+  serviceId: string;
   businessName: string;
   timeZone: string;
   serviceName: string;
@@ -62,6 +65,14 @@ export function MyAppointments({
                 appointment.status === "confirmed") &&
               appointment.startsAt.getTime() - now.getTime() >
                 2 * 60 * 60 * 1_000;
+            const canReschedule = canCancel;
+            const dateParts = new Intl.DateTimeFormat("en-US", {
+              timeZone: appointment.timeZone,
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).formatToParts(now);
+            const initialDate = `${dateParts.find((part) => part.type === "year")?.value}-${dateParts.find((part) => part.type === "month")?.value}-${dateParts.find((part) => part.type === "day")?.value}`;
 
             return (
               <article
@@ -93,6 +104,21 @@ export function MyAppointments({
                   appointment.status === "confirmed" ? (
                   <p className="mt-4 text-xs text-[#52645d]">
                     La cancelación en línea está disponible hasta 2 horas antes.
+                  </p>
+                ) : null}
+                {canReschedule ? (
+                  <ClientRescheduleForm
+                    appointmentId={appointment.id}
+                    businessId={appointment.businessId}
+                    serviceId={appointment.serviceId}
+                    timeZone={appointment.timeZone}
+                    initialDate={initialDate}
+                  />
+                ) : appointment.status === "pending" ||
+                  appointment.status === "confirmed" ? (
+                  <p className="mt-2 text-xs text-[#52645d]">
+                    La reprogramación en línea está disponible hasta 2 horas
+                    antes.
                   </p>
                 ) : null}
                 {appointment.status !== "cancelled" &&
