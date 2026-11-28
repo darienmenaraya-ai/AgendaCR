@@ -189,7 +189,8 @@ export async function POST(request: Request) {
       }),
       messages: messages.map(({ role, text }) => ({ role, content: text })),
       maxOutputTokens: 350,
-      abortSignal: AbortSignal.timeout(20_000),
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(15_000),
       providerOptions: { openai: { store: false } },
     });
 
@@ -198,10 +199,73 @@ export async function POST(request: Request) {
     console.error("Falló la respuesta del asistente de reservas.", error);
     return Response.json(
       {
-        error:
-          "No pudimos responder ahora. Puedes continuar con la reserva normal.",
+        error: getAssistantErrorMessage(error),
       },
       { status: 502 },
     );
   }
+}
+
+function getAssistantErrorMessage(error: unknown): string {
+  const statusCode = getErrorStatusCode(error);
+
+  if (statusCode === 401) {
+    return "La clave de OpenAI no es válida o venció. Revisa AI_API_KEY en .env.local.";
+  }
+  if (statusCode === 403) {
+    return "OpenAI rechazó la clave por permisos insuficientes. Habilita Responses: Write y List models: Read en los permisos de la clave.";
+  }
+  if (statusCode === 429) {
+    const errorCode = getApiErrorCode(error);
+    if (errorCode === "credit_balance_exhausted") {
+      return "El saldo de la API de OpenAI se agotó. Agrega crédito en Billing para usar el asistente; puedes continuar con la reserva normal.";
+    }
+    return "OpenAI alcanzó el límite de uso o no tiene crédito disponible. Revisa Usage y Billing en tu proyecto.";
+  }
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return "OpenAI tardó demasiado en responder. Inténtalo otra vez; también puedes continuar con la reserva normal.";
+  }
+
+  return "No pudimos conectar con OpenAI. Revisa los permisos de AI_API_KEY e inténtalo de nuevo.";
+}
+
+function getErrorStatusCode(error: unknown): number | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    typeof error.statusCode === "number"
+  ) {
+    return error.statusCode;
+  }
+
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "cause" in error &&
+    error.cause !== error
+  ) {
+    return getErrorStatusCode(error.cause);
+  }
+
+  return undefined;
+}
+
+function getApiErrorCode(error: unknown): string | undefined {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("data" in error) ||
+    typeof error.data !== "object" ||
+    error.data === null ||
+    !("error" in error.data) ||
+    typeof error.data.error !== "object" ||
+    error.data.error === null ||
+    !("code" in error.data.error) ||
+    typeof error.data.error.code !== "string"
+  ) {
+    return undefined;
+  }
+
+  return error.data.error.code;
 }

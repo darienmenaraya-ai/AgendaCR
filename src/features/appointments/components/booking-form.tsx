@@ -181,7 +181,6 @@ export function BookingForm({
       </label>
 
       <BookingAssistant
-        key={`${serviceId}:${date}`}
         businessId={businessId}
         date={date}
         isConfigured={assistantConfigured}
