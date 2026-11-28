@@ -228,7 +228,7 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
               ? "Este negocio todavía no tiene servicios para reservar."
               : session
                 ? "Selecciona un horario libre y envía tu solicitud al negocio."
-                : "Para reservar, inicia sesión o crea tu cuenta gratis."}
+                : "Puedes consultar los servicios y sus precios. Para solicitar una cita necesitas una cuenta."}
           </p>
 
           {session ? (
@@ -249,19 +249,37 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
               </p>
             )
           ) : publicServices.length > 0 ? (
-            <div className="mt-7 space-y-3">
-              <Link
-                className="flex h-12 items-center justify-center rounded-xl bg-[#1e5949] px-5 text-sm font-semibold text-white transition hover:bg-[#17483b]"
-                href={signInURL}
+            <div className="mt-7 space-y-4">
+              <button
+                className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-xl bg-[#e5ebe7] px-5 text-sm font-semibold text-[#718078]"
+                disabled
+                type="button"
               >
-                Iniciar sesión
-              </Link>
-              <Link
-                className="flex h-12 items-center justify-center rounded-xl border border-[#dce5df] bg-white px-5 text-sm font-semibold text-[#35554c] transition hover:bg-[#f1f5f1]"
-                href={signUpURL}
+                Solicitar una cita
+              </button>
+              <div
+                className="rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4"
+                role="note"
               >
-                Crear una cuenta
-              </Link>
+                <p className="text-sm leading-6 text-[#52645d]">
+                  Para solicitar una cita necesitas tener una cuenta e iniciar
+                  sesión. Si todavía no estás registrado, crea tu cuenta gratis.
+                </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <Link
+                    className="flex min-h-11 items-center justify-center rounded-xl bg-[#1e5949] px-4 text-sm font-semibold text-white transition hover:bg-[#17483b]"
+                    href={signUpURL}
+                  >
+                    Crear una cuenta
+                  </Link>
+                  <Link
+                    className="flex min-h-11 items-center justify-center rounded-xl border border-[#dce5df] bg-white px-4 text-sm font-semibold text-[#35554c] transition hover:bg-[#f1f5f1]"
+                    href={signInURL}
+                  >
+                    Iniciar sesión
+                  </Link>
+                </div>
+              </div>
             </div>
           ) : (
             <p className="mt-7 rounded-xl border border-[#e2eae4] bg-[#f7f9f6] p-4 text-sm leading-6 text-[#52645d]">

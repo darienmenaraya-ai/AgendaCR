@@ -14,6 +14,12 @@ export default function Home() {
         </Link>
         <nav className="ml-auto flex items-center gap-0 text-sm font-semibold sm:gap-3">
           <Link
+            className="whitespace-nowrap rounded-xl px-2 py-2.5 text-[#34735e] transition hover:bg-white sm:px-4"
+            href="/negocios"
+          >
+            Reservar una cita
+          </Link>
+          <Link
             className="whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[#35554c] transition hover:bg-white sm:px-4"
             href="/iniciar-sesion"
           >
