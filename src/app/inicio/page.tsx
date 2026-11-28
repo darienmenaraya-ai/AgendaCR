@@ -285,8 +285,8 @@ async function AuthenticatedHome() {
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 sm:px-10">
         <Link
-          href="/"
-          aria-label="AgendaCR, inicio"
+          href="/inicio"
+          aria-label="AgendaCR, ir a mi panel"
           className="flex items-center"
         >
           <BrandLogo className="h-8 w-auto sm:h-9" />
