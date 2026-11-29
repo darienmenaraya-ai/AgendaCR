@@ -176,6 +176,68 @@ export async function sendClientCancellationNotification(
   });
 }
 
+export async function sendAppointmentRescheduledNotifications({
+  appointmentId,
+  businessName,
+  businessOwnerEmail,
+  clientEmail,
+  clientName,
+  previousProfessionalName,
+  previousStartsAt,
+  professionalName,
+  serviceName,
+  startsAt,
+  timeZone,
+}: {
+  appointmentId: string;
+  businessName: string;
+  businessOwnerEmail: string;
+  clientEmail: string;
+  clientName: string;
+  previousProfessionalName: string;
+  previousStartsAt: Date;
+  professionalName: string;
+  serviceName: string;
+  startsAt: Date;
+  timeZone: string;
+}): Promise<void> {
+  const notificationId = `appointment/${appointmentId}/rescheduled/${startsAt.toISOString()}`;
+  const previousDate = formatAppointmentDate(previousStartsAt, timeZone);
+  const newDate = formatAppointmentDate(startsAt, timeZone);
+
+  await Promise.all([
+    sendSafely({
+      to: clientEmail,
+      subject: `Tu cita fue reprogramada · ${businessName}`,
+      idempotencyKey: `${notificationId}/client`,
+      heading: "Tu cita fue reprogramada",
+      introduction: `Hola ${clientName}, actualizamos tu cita con ${businessName}.`,
+      details: [
+        { label: "Servicio", value: serviceName },
+        { label: "Horario anterior", value: previousDate },
+        { label: "Nuevo horario", value: newDate },
+        { label: "Profesional anterior", value: previousProfessionalName },
+        { label: "Profesional", value: professionalName },
+      ],
+    }),
+    sendSafely({
+      to: businessOwnerEmail,
+      subject: `Cita reprogramada por el cliente · ${businessName}`,
+      idempotencyKey: `${notificationId}/business`,
+      heading: "Un cliente reprogramó su cita",
+      introduction: `${clientName} cambió el horario de una cita existente.`,
+      details: [
+        { label: "Cliente", value: clientName },
+        { label: "Servicio", value: serviceName },
+        { label: "Horario anterior", value: previousDate },
+        { label: "Nuevo horario", value: newDate },
+        { label: "Profesional anterior", value: previousProfessionalName },
+        { label: "Profesional", value: professionalName },
+      ],
+    }),
+  ]);
+}
+
 export async function sendAppointmentReminderNotification(
   context: AppointmentEmailContext & { clientEmail: string },
 ): Promise<void> {

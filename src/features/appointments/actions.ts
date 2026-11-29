@@ -7,6 +7,7 @@ import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { getLocalDateForInstant } from "@/features/availability/availability";
 import {
   sendAppointmentRequestNotifications,
+  sendAppointmentRescheduledNotifications,
   sendAppointmentStatusNotification,
   sendClientCancellationNotification,
 } from "@/lib/email";
@@ -476,7 +477,8 @@ export async function rescheduleMyAppointmentAction(
     }
 
     const { db } = await import("@/db");
-    const { appointments, businesses, services } = await import("@/db/schema");
+    const { appointments, businesses, services, staff, user } =
+      await import("@/db/schema");
     const { and, eq, gt, inArray } = await import("drizzle-orm");
     const [current] = await db
       .select({
@@ -485,10 +487,16 @@ export async function rescheduleMyAppointmentAction(
         serviceId: appointments.serviceId,
         startsAt: appointments.startsAt,
         timeZone: businesses.timezone,
+        businessName: businesses.name,
+        businessOwnerEmail: user.email,
+        serviceName: services.name,
+        professionalName: staff.displayName,
       })
       .from(appointments)
       .innerJoin(businesses, eq(appointments.businessId, businesses.id))
       .innerJoin(services, eq(appointments.serviceId, services.id))
+      .innerJoin(staff, eq(appointments.staffId, staff.id))
+      .innerJoin(user, eq(businesses.ownerId, user.id))
       .where(
         and(
           eq(appointments.id, parsed.data.appointmentId),
@@ -562,6 +570,20 @@ export async function rescheduleMyAppointmentAction(
         success: null,
       };
     }
+
+    await sendAppointmentRescheduledNotifications({
+      appointmentId: current.id,
+      businessName: current.businessName,
+      businessOwnerEmail: current.businessOwnerEmail,
+      clientEmail: session.user.email,
+      clientName: session.user.name,
+      previousProfessionalName: current.professionalName,
+      previousStartsAt: current.startsAt,
+      professionalName: selectedSlot.staffName,
+      serviceName: current.serviceName,
+      startsAt,
+      timeZone: current.timeZone,
+    });
 
     revalidatePath("/inicio");
     return { error: null, success: "Tu cita fue reprogramada." };
