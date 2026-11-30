@@ -249,12 +249,13 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a pruebas)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
-- [ ] Asistente de reservas con IA
 - [x] README final con capturas, diagrama y "decisiones técnicas"
 
 ---
 
-## 10. Asistente con IA (fase final)
+## 10. Asistente con IA (opcional, fuera del cierre actual)
+
+La integración está preparada, pero el asistente no es requisito para terminar ni publicar AgendaCR. No se agregarán créditos de API para este proyecto; sin una clave con cuota disponible, sus respuestas no funcionarán.
 
 - El asistente **solo puede**: consultar servicios, consultar disponibilidad y proponer horarios.
 - **La reserva siempre la confirma la persona** con un botón explícito; pasa por las mismas validaciones y la misma restricción de base de datos que cualquier otra reserva.
