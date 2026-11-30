@@ -19,8 +19,11 @@ type BusinessesDirectoryPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+const directorySortSchema = z.enum(["name", "rating", "reviews"]);
+
 const directorySearchSchema = z.object({
   q: z.string().trim().max(80).optional(),
+  sort: directorySortSchema,
 });
 
 export default function BusinessesDirectoryPage({
@@ -104,7 +107,12 @@ async function BusinessesDirectoryList({
   searchParams,
 }: BusinessesDirectoryPageProps) {
   const rawSearchParams = await searchParams;
-  const parsedSearch = directorySearchSchema.safeParse(rawSearchParams);
+  const parsedSort = directorySortSchema.safeParse(rawSearchParams.sort);
+  const sort = parsedSort.success ? parsedSort.data : "name";
+  const parsedSearch = directorySearchSchema.safeParse({
+    q: rawSearchParams.q,
+    sort,
+  });
   const query = parsedSearch.success ? (parsedSearch.data.q ?? "") : "";
 
   const { db } = await import("@/db");
@@ -187,6 +195,28 @@ async function BusinessesDirectoryList({
       { average, count },
     ]),
   );
+  const sortedBusinesses = [...publicBusinesses].sort((left, right) => {
+    const leftRating = ratingsByBusinessId.get(left.id);
+    const rightRating = ratingsByBusinessId.get(right.id);
+
+    if (sort === "rating") {
+      return (
+        (rightRating?.average ?? 0) - (leftRating?.average ?? 0) ||
+        (rightRating?.count ?? 0) - (leftRating?.count ?? 0) ||
+        left.name.localeCompare(right.name, "es")
+      );
+    }
+
+    if (sort === "reviews") {
+      return (
+        (rightRating?.count ?? 0) - (leftRating?.count ?? 0) ||
+        (rightRating?.average ?? 0) - (leftRating?.average ?? 0) ||
+        left.name.localeCompare(right.name, "es")
+      );
+    }
+
+    return left.name.localeCompare(right.name, "es");
+  });
 
   return (
     <>
@@ -208,6 +238,14 @@ async function BusinessesDirectoryList({
             type="search"
           />
         </label>
+        <label className="space-y-2 text-sm font-medium sm:w-52">
+          <span>Ordenar por</span>
+          <select className="auth-input" defaultValue={sort} name="sort">
+            <option value="name">Nombre A–Z</option>
+            <option value="rating">Mejor calificados</option>
+            <option value="reviews">Más reseñas</option>
+          </select>
+        </label>
         <div className="flex gap-2">
           <button
             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#1e5949] px-5 text-sm font-semibold text-white transition hover:bg-[#17483b] sm:flex-none"
@@ -215,7 +253,7 @@ async function BusinessesDirectoryList({
           >
             Buscar
           </button>
-          {query && (
+          {(query || sort !== "name") && (
             <Link
               className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#dce5df] px-4 text-sm font-semibold text-[#35554c] transition hover:bg-[#f1f5f1] sm:flex-none"
               href="/negocios"
@@ -263,7 +301,7 @@ async function BusinessesDirectoryList({
               : `${publicBusinesses.length} ${publicBusinesses.length === 1 ? "negocio disponible" : "negocios disponibles"}`}
           </p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {publicBusinesses.map((business) => (
+            {sortedBusinesses.map((business) => (
               <li key={business.id}>
                 <article className="flex h-full flex-col rounded-2xl border border-[#e2eae4] bg-white p-5 shadow-sm">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#34735e]">
