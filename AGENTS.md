@@ -242,6 +242,7 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Enlace de WhatsApp
 - [x] Negocios favoritos por cuenta (código y migración aplicados a la rama de pruebas; pendiente migrar producción al cierre)
 - [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a pruebas)
+- [x] Lista de espera por servicio y fecha (migración aplicada a pruebas; los avisos automáticos requieren Resend)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
 - [ ] Asistente de reservas con IA

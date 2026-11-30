@@ -17,6 +17,7 @@ import { TimeOffManager } from "@/features/time-off/components/time-off-manager"
 import { getLocalDateForInstant } from "@/features/availability/availability";
 import { TeamManager } from "@/features/staff/components/team-manager";
 import { DashboardMetrics } from "@/features/dashboard/components/dashboard-metrics";
+import { WaitlistPanel } from "@/features/waitlist/components/waitlist-panel";
 
 export const metadata = {
   title: "Tu espacio",
@@ -46,6 +47,7 @@ async function AuthenticatedHome() {
     appointments,
     businesses,
     businessReviews,
+    waitlistEntries,
     payments,
     services,
     staff,
@@ -300,6 +302,62 @@ async function AuthenticatedHome() {
       review,
     ]),
   );
+  const clientWaitlistEntries = await db
+    .select({
+      id: waitlistEntries.id,
+      businessName: businesses.name,
+      serviceName: services.name,
+      preferredDate: waitlistEntries.preferredDate,
+      lastNotifiedAt: waitlistEntries.lastNotifiedAt,
+    })
+    .from(waitlistEntries)
+    .innerJoin(businesses, eq(waitlistEntries.businessId, businesses.id))
+    .innerJoin(
+      services,
+      and(
+        eq(waitlistEntries.serviceId, services.id),
+        eq(waitlistEntries.businessId, services.businessId),
+      ),
+    )
+    .where(
+      and(
+        eq(waitlistEntries.clientId, session.user.id),
+        eq(waitlistEntries.status, "waiting"),
+      ),
+    )
+    .orderBy(asc(waitlistEntries.createdAt))
+    .limit(20);
+  const businessWaitlistEntries = visibleBusinessIds.length
+    ? await db
+        .select({
+          id: waitlistEntries.id,
+          businessName: businesses.name,
+          clientName: user.name,
+          clientEmail: user.email,
+          serviceName: services.name,
+          preferredDate: waitlistEntries.preferredDate,
+          createdAt: waitlistEntries.createdAt,
+          lastNotifiedAt: waitlistEntries.lastNotifiedAt,
+        })
+        .from(waitlistEntries)
+        .innerJoin(businesses, eq(waitlistEntries.businessId, businesses.id))
+        .innerJoin(user, eq(waitlistEntries.clientId, user.id))
+        .innerJoin(
+          services,
+          and(
+            eq(waitlistEntries.serviceId, services.id),
+            eq(waitlistEntries.businessId, services.businessId),
+          ),
+        )
+        .where(
+          and(
+            inArray(waitlistEntries.businessId, visibleBusinessIds),
+            eq(waitlistEntries.status, "waiting"),
+          ),
+        )
+        .orderBy(asc(waitlistEntries.createdAt))
+        .limit(50)
+    : [];
 
   return (
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
@@ -488,6 +546,14 @@ async function AuthenticatedHome() {
             review: clientReviewsByAppointmentId.get(appointment.id) ?? null,
           }))}
           now={currentTime}
+        />
+
+        <WaitlistPanel
+          businessEntries={businessWaitlistEntries}
+          clientEntries={clientWaitlistEntries}
+          emailConfigured={Boolean(
+            process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL,
+          )}
         />
 
         {ownedBusinesses.map((business) => (

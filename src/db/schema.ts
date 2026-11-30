@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -34,6 +35,11 @@ export const paymentStatus = pgEnum("payment_status", [
   "reported",
   "verified",
   "rejected",
+]);
+
+export const waitlistEntryStatus = pgEnum("waitlist_entry_status", [
+  "waiting",
+  "cancelled",
 ]);
 
 // Better Auth core tables. Singular schema keys let its adapter use the
@@ -388,6 +394,46 @@ export const businessReviews = pgTable(
   ],
 );
 
+export const waitlistEntries = pgTable(
+  "waitlist_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    serviceId: uuid("service_id").notNull(),
+    preferredDate: date("preferred_date", { mode: "string" }).notNull(),
+    status: waitlistEntryStatus("status").notNull().default("waiting"),
+    lastNotifiedAt: instant("last_notified_at"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "waitlist_entries_service_business_fk",
+      columns: [table.serviceId, table.businessId],
+      foreignColumns: [services.id, services.businessId],
+    }).onDelete("cascade"),
+    unique("waitlist_entries_client_business_service_date_unique").on(
+      table.clientId,
+      table.businessId,
+      table.serviceId,
+      table.preferredDate,
+    ),
+    index("waitlist_entries_business_status_created_idx").on(
+      table.businessId,
+      table.status,
+      table.createdAt,
+    ),
+    index("waitlist_entries_client_status_idx").on(
+      table.clientId,
+      table.status,
+    ),
+  ],
+);
+
 export const payments = pgTable(
   "payments",
   {
@@ -453,6 +499,7 @@ export const relations = defineRelations(
     timeOff,
     appointments,
     businessReviews,
+    waitlistEntries,
     payments,
   },
   (r) => ({
@@ -464,6 +511,7 @@ export const relations = defineRelations(
         to: r.businesses.ownerId,
       }),
       businessFavorites: r.many.businessFavorites(),
+      waitlistEntries: r.many.waitlistEntries(),
       staffMemberships: r.many.staff({
         from: r.user.id,
         to: r.staff.userId,
@@ -498,6 +546,7 @@ export const relations = defineRelations(
       invitations: r.many.staffInvitations(),
       appointments: r.many.appointments(),
       favorites: r.many.businessFavorites(),
+      waitlistEntries: r.many.waitlistEntries(),
     },
     businessFavorites: {
       user: r.one.user({ from: r.businessFavorites.userId, to: r.user.id }),
@@ -523,6 +572,7 @@ export const relations = defineRelations(
       }),
       staffAssignments: r.many.staffServices(),
       appointments: r.many.appointments(),
+      waitlistEntries: r.many.waitlistEntries(),
     },
     staff: {
       business: r.one.businesses({
@@ -581,6 +631,20 @@ export const relations = defineRelations(
       appointment: r.one.appointments({
         from: r.businessReviews.appointmentId,
         to: r.appointments.id,
+      }),
+    },
+    waitlistEntries: {
+      client: r.one.user({
+        from: r.waitlistEntries.clientId,
+        to: r.user.id,
+      }),
+      business: r.one.businesses({
+        from: r.waitlistEntries.businessId,
+        to: r.businesses.id,
+      }),
+      service: r.one.services({
+        from: [r.waitlistEntries.serviceId, r.waitlistEntries.businessId],
+        to: [r.services.id, r.services.businessId],
       }),
     },
     payments: {

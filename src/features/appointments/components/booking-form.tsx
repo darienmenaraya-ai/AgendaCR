@@ -8,6 +8,7 @@ import {
   type AppointmentActionState,
 } from "@/features/appointments/actions";
 import { BookingAssistant } from "@/features/ai-assistant/components/booking-assistant";
+import { WaitlistSignup } from "@/features/waitlist/components/waitlist-signup";
 
 type PublicService = {
   id: string;
@@ -203,13 +204,21 @@ export function BookingForm({
             {availabilityError}
           </p>
         ) : slots.length === 0 ? (
-          <p
-            aria-live="polite"
-            className="mt-3 text-sm text-[#52645d]"
-            role="status"
-          >
-            No hay espacios disponibles para este día. Prueba con otra fecha.
-          </p>
+          <div>
+            <p
+              aria-live="polite"
+              className="mt-3 text-sm text-[#52645d]"
+              role="status"
+            >
+              No hay espacios disponibles para este día. Prueba con otra fecha.
+            </p>
+            <WaitlistSignup
+              businessId={businessId}
+              key={`${serviceId}-${date}`}
+              preferredDate={date}
+              serviceId={serviceId}
+            />
+          </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {slots.map((slot) => {

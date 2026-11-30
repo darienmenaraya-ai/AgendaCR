@@ -259,6 +259,46 @@ export async function sendAppointmentReminderNotification(
   });
 }
 
+export async function sendWaitlistAvailabilityNotification({
+  waitlistEntryId,
+  to,
+  clientName,
+  businessName,
+  businessUrl,
+  serviceName,
+  staffName,
+  startsAt,
+  timeZone,
+}: {
+  waitlistEntryId: string;
+  to: string;
+  clientName: string;
+  businessName: string;
+  businessUrl: string;
+  serviceName: string;
+  staffName: string;
+  startsAt: Date;
+  timeZone: string;
+}): Promise<boolean> {
+  return sendSafely({
+    to,
+    subject: `Se liberó un horario · ${businessName}`,
+    idempotencyKey: `waitlist/${waitlistEntryId}/${startsAt.toISOString()}`,
+    heading: "Se liberó un horario",
+    introduction: `Hola ${clientName}, apareció un espacio para el servicio que te interesa. El horario no queda reservado; otra persona podría tomarlo antes.`,
+    details: [
+      { label: "Negocio", value: businessName },
+      { label: "Servicio", value: serviceName },
+      { label: "Profesional", value: staffName },
+      {
+        label: "Horario disponible",
+        value: formatAppointmentDate(startsAt, timeZone),
+      },
+      { label: "Revisar y reservar", value: businessUrl, href: businessUrl },
+    ],
+  });
+}
+
 async function sendSafely(
   message: Parameters<typeof sendTransactionalEmail>[0],
 ): Promise<boolean> {

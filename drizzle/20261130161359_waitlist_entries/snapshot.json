@@ -1,0 +1,473 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d1340c8-2300-4cf9-9281-c5d0d08d906b",
+  "prevIds": [
+    "fa4ad521-30a9-4d27-895b-2956fff2923f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "waitlist_entry_status"
+      ],
+      "writes": [
+        "s|enum|public.waitlist_entry_status",
+        "n|enum|public.waitlist_entry_status",
+        "e|enum|public.waitlist_entry_status",
+        "n|type|public.waitlist_entry_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "waitlist_entries"
+      ],
+      "writes": [
+        "s|tbl|public.waitlist_entries",
+        "n|tbl|public.waitlist_entries",
+        "e|tbl|public.waitlist_entries",
+        "n|rel|public.waitlist_entries",
+        "n|type|public.waitlist_entries",
+        "n|rel|public.waitlist_entries_pkey",
+        "n|rel|public.waitlist_entries_client_business_service_date_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.waitlist_entry_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waitlist_entries",
+        "waitlist_entries_business_status_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.waitlist_entries_business_status_created_idx",
+        "n|idx|public.waitlist_entries_business_status_created_idx",
+        "e|idx|public.waitlist_entries_business_status_created_idx",
+        "n|rel|public.waitlist_entries_business_status_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.waitlist_entries",
+        "n|sch|public",
+        "n|col|public.waitlist_entries.business_id",
+        "n|col|public.waitlist_entries.status",
+        "n|col|public.waitlist_entries.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waitlist_entries",
+        "waitlist_entries_client_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.waitlist_entries_client_status_idx",
+        "n|idx|public.waitlist_entries_client_status_idx",
+        "e|idx|public.waitlist_entries_client_status_idx",
+        "n|rel|public.waitlist_entries_client_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.waitlist_entries",
+        "n|sch|public",
+        "n|col|public.waitlist_entries.client_id",
+        "n|col|public.waitlist_entries.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waitlist_entries"
+      ],
+      "writes": [
+        "s|fk|public.waitlist_entries.waitlist_entries_client_id_users_id_fkey",
+        "n|fk|public.waitlist_entries.waitlist_entries_client_id_users_id_fkey",
+        "e|fk|public.waitlist_entries.waitlist_entries_client_id_users_id_fkey",
+        "n|con|public.waitlist_entries.waitlist_entries_client_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.waitlist_entries",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.waitlist_entries.client_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waitlist_entries"
+      ],
+      "writes": [
+        "s|fk|public.waitlist_entries.waitlist_entries_business_id_businesses_id_fkey",
+        "n|fk|public.waitlist_entries.waitlist_entries_business_id_businesses_id_fkey",
+        "e|fk|public.waitlist_entries.waitlist_entries_business_id_businesses_id_fkey",
+        "n|con|public.waitlist_entries.waitlist_entries_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.waitlist_entries",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.waitlist_entries.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waitlist_entries"
+      ],
+      "writes": [
+        "s|fk|public.waitlist_entries.waitlist_entries_service_business_fk",
+        "n|fk|public.waitlist_entries.waitlist_entries_service_business_fk",
+        "e|fk|public.waitlist_entries.waitlist_entries_service_business_fk",
+        "n|con|public.waitlist_entries.waitlist_entries_service_business_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waitlist_entries",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.waitlist_entries.service_id",
+        "n|col|public.waitlist_entries.business_id",
+        "n|col|public.services.id",
+        "n|col|public.services.business_id",
+        "e|uniqueness|public.services.business_id.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "waitlist_entries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "waitlist_entry_status",
+        "values": [
+          "waiting",
+          "cancelled"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "business_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "preferred_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "status",
+        "type": "waitlist_entry_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "last_notified_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_business_status_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_client_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_client_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_service_business_fk",
+        "nameExplicit": true,
+        "columns": [
+          "service_id",
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id",
+          "business_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waitlist_entries",
+        "name": "waitlist_entries_client_business_service_date_unique",
+        "nameExplicit": true,
+        "columns": [
+          "client_id",
+          "business_id",
+          "service_id",
+          "preferred_date"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

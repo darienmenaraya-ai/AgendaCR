@@ -19,6 +19,7 @@ import {
 } from "@/features/appointments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasPostgresCode } from "@/lib/postgres-errors";
+import { notifyWaitlistForReleasedSlot } from "@/features/waitlist/notifications";
 
 export type AppointmentActionState = {
   error: string | null;
@@ -307,6 +308,12 @@ export async function updateAppointmentStatusAction(
             ...appointment,
             status: parsed.data.status,
           });
+          if (parsed.data.status === "cancelled") {
+            await notifyWaitlistForReleasedSlot({
+              appointmentId: appointment.appointmentId,
+              releasedStartsAt: appointment.startsAt,
+            });
+          }
         }
       } catch (error) {
         console.error("No se pudo preparar la notificación de la cita.", error);
@@ -418,6 +425,10 @@ export async function cancelMyAppointmentAction(
         await sendClientCancellationNotification({
           ...appointment,
           clientName: session.user.name,
+        });
+        await notifyWaitlistForReleasedSlot({
+          appointmentId: appointment.appointmentId,
+          releasedStartsAt: appointment.startsAt,
         });
       }
     } catch (error) {
@@ -583,6 +594,10 @@ export async function rescheduleMyAppointmentAction(
       serviceName: current.serviceName,
       startsAt,
       timeZone: current.timeZone,
+    });
+    await notifyWaitlistForReleasedSlot({
+      appointmentId: current.id,
+      releasedStartsAt: current.startsAt,
     });
 
     revalidatePath("/inicio");
