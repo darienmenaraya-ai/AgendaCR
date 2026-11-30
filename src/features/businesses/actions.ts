@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const createBusinessSchema = z.object({
   name: z
@@ -157,6 +158,108 @@ export async function updateBusinessAction(
     return {
       error: "No pudimos guardar los cambios. Inténtalo de nuevo.",
       success: null,
+    };
+  }
+}
+
+export type BusinessFavoriteState = {
+  error: string | null;
+  isFavorite: boolean;
+};
+
+const toggleBusinessFavoriteSchema = z.object({
+  businessId: z.uuid(),
+  intent: z.enum(["add", "remove"]),
+});
+
+export async function toggleBusinessFavoriteAction(
+  previousState: BusinessFavoriteState,
+  formData: FormData,
+): Promise<BusinessFavoriteState> {
+  const parsed = toggleBusinessFavoriteSchema.safeParse(
+    Object.fromEntries(formData.entries()),
+  );
+  if (!parsed.success) return previousState;
+
+  try {
+    const { auth } = await import("@/lib/auth");
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      return {
+        error: "Inicia sesión para guardar tus negocios favoritos.",
+        isFavorite: previousState.isFavorite,
+      };
+    }
+
+    const rateLimit = await checkRateLimit({
+      scope: "business-favorite",
+      identifier: session.user.id,
+      maximum: 60,
+      windowSeconds: 60,
+    });
+    if (!rateLimit.allowed) {
+      return {
+        error:
+          "Hiciste muchos cambios. Espera un momento e inténtalo de nuevo.",
+        isFavorite: previousState.isFavorite,
+      };
+    }
+
+    const { db } = await import("@/db");
+    const { businesses, businessFavorites, services } =
+      await import("@/db/schema");
+    const { and, eq } = await import("drizzle-orm");
+    const [business] = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.id, parsed.data.businessId))
+      .limit(1);
+
+    if (!business) {
+      return {
+        error: "Este negocio ya no está disponible para guardar.",
+        isFavorite: previousState.isFavorite,
+      };
+    }
+
+    if (parsed.data.intent === "add") {
+      const [activeService] = await db
+        .select({ id: services.id })
+        .from(services)
+        .where(
+          and(eq(services.businessId, business.id), eq(services.active, true)),
+        )
+        .limit(1);
+      if (!activeService) {
+        return {
+          error: "Este negocio ya no ofrece servicios para reservar.",
+          isFavorite: previousState.isFavorite,
+        };
+      }
+
+      await db
+        .insert(businessFavorites)
+        .values({ userId: session.user.id, businessId: business.id })
+        .onConflictDoNothing();
+    } else {
+      await db
+        .delete(businessFavorites)
+        .where(
+          and(
+            eq(businessFavorites.userId, session.user.id),
+            eq(businessFavorites.businessId, business.id),
+          ),
+        );
+    }
+
+    revalidatePath("/negocios");
+    revalidatePath("/favoritos");
+    return { error: null, isFavorite: parsed.data.intent === "add" };
+  } catch (error) {
+    console.error("No se pudo actualizar el negocio favorito.", error);
+    return {
+      error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
+      isFavorite: previousState.isFavorite,
     };
   }
 }

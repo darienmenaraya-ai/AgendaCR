@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { z } from "zod";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { BusinessFavoriteButton } from "@/features/businesses/components/business-favorite-button";
 
 export const metadata: Metadata = {
   title: "Encuentra un negocio",
@@ -74,12 +75,27 @@ async function DirectoryAccountLink() {
   const { auth } = await import("@/lib/auth");
   const session = await auth.api.getSession({ headers: await headers() });
 
-  return (
+  return session ? (
+    <nav aria-label="Navegación de cuenta" className="flex items-center gap-4">
+      <Link
+        className="text-sm font-semibold text-[#34735e] hover:underline"
+        href="/favoritos"
+      >
+        Mis favoritos
+      </Link>
+      <Link
+        className="text-sm font-semibold text-[#34735e] hover:underline"
+        href="/inicio"
+      >
+        Mi espacio
+      </Link>
+    </nav>
+  ) : (
     <Link
       className="text-sm font-semibold text-[#34735e] hover:underline"
-      href={session ? "/inicio" : "/iniciar-sesion"}
+      href="/iniciar-sesion"
     >
-      {session ? "Mi espacio" : "Iniciar sesión"}
+      Iniciar sesión
     </Link>
   );
 }
@@ -92,7 +108,15 @@ async function BusinessesDirectoryList({
   const query = parsedSearch.success ? (parsedSearch.data.q ?? "") : "";
 
   const { db } = await import("@/db");
-  const { businesses, services } = await import("@/db/schema");
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers: await headers() });
+  const {
+    appointments,
+    businesses,
+    businessFavorites,
+    businessReviews,
+    services,
+  } = await import("@/db/schema");
   const searchPattern = query ? `%${escapeLikeWildcards(query)}%` : null;
   const filters = searchPattern
     ? and(
@@ -115,6 +139,54 @@ async function BusinessesDirectoryList({
         .where(filters)
         .orderBy(asc(businesses.name))
     : [];
+  const savedBusinesses = session
+    ? publicBusinesses.length
+      ? await db
+          .select({ businessId: businessFavorites.businessId })
+          .from(businessFavorites)
+          .where(
+            and(
+              eq(businessFavorites.userId, session.user.id),
+              inArray(
+                businessFavorites.businessId,
+                publicBusinesses.map(({ id }) => id),
+              ),
+            ),
+          )
+      : []
+    : [];
+  const favoriteBusinessIds = new Set(
+    savedBusinesses.map(({ businessId }) => businessId),
+  );
+  const businessRatings = publicBusinesses.length
+    ? await db
+        .select({
+          businessId: appointments.businessId,
+          average: sql<number>`avg(${businessReviews.rating})::float`,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(businessReviews)
+        .innerJoin(
+          appointments,
+          eq(businessReviews.appointmentId, appointments.id),
+        )
+        .where(
+          and(
+            inArray(
+              appointments.businessId,
+              publicBusinesses.map(({ id }) => id),
+            ),
+            eq(appointments.status, "completed"),
+          ),
+        )
+        .groupBy(appointments.businessId)
+    : [];
+  const ratingsByBusinessId = new Map(
+    businessRatings.map(({ businessId, average, count }) => [
+      businessId,
+      { average, count },
+    ]),
+  );
 
   return (
     <>
@@ -197,9 +269,34 @@ async function BusinessesDirectoryList({
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#34735e]">
                     NEGOCIO DISPONIBLE
                   </p>
-                  <h2 className="mt-3 text-xl font-semibold tracking-tight">
-                    {business.name}
-                  </h2>
+                  <div className="mt-3 flex items-start justify-between gap-3">
+                    <h2 className="text-xl font-semibold tracking-tight">
+                      {business.name}
+                    </h2>
+                    <BusinessFavoriteButton
+                      businessId={business.id}
+                      initialIsFavorite={favoriteBusinessIds.has(business.id)}
+                      isAuthenticated={Boolean(session)}
+                    />
+                  </div>
+                  <p className="mt-2 text-sm text-[#52645d]">
+                    {ratingsByBusinessId.has(business.id) ? (
+                      <>
+                        <span className="font-semibold text-[#1e5949]">
+                          ★{" "}
+                          {ratingsByBusinessId
+                            .get(business.id)
+                            ?.average.toFixed(1)}
+                        </span>{" "}
+                        · {ratingsByBusinessId.get(business.id)?.count}{" "}
+                        {ratingsByBusinessId.get(business.id)?.count === 1
+                          ? "reseña"
+                          : "reseñas"}
+                      </>
+                    ) : (
+                      "Aún sin reseñas"
+                    )}
+                  </p>
                   <p className="mt-2 flex-1 text-sm leading-6 text-[#52645d]">
                     Consulta los servicios y escoge el horario que mejor te
                     funcione.

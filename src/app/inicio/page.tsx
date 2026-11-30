@@ -45,6 +45,7 @@ async function AuthenticatedHome() {
   const {
     appointments,
     businesses,
+    businessReviews,
     payments,
     services,
     staff,
@@ -282,6 +283,23 @@ async function AuthenticatedHome() {
         .where(inArray(payments.appointmentId, clientAppointmentIds))
         .orderBy(desc(payments.createdAt))
     : [];
+  const clientReviews = clientAppointmentIds.length
+    ? await db
+        .select({
+          appointmentId: businessReviews.appointmentId,
+          rating: businessReviews.rating,
+          comment: businessReviews.comment,
+          createdAt: businessReviews.createdAt,
+        })
+        .from(businessReviews)
+        .where(inArray(businessReviews.appointmentId, clientAppointmentIds))
+    : [];
+  const clientReviewsByAppointmentId = new Map(
+    clientReviews.map(({ appointmentId, ...review }) => [
+      appointmentId,
+      review,
+    ]),
+  );
 
   return (
     <main className="min-h-screen bg-[#f7f8f5] text-[#172b27]">
@@ -302,6 +320,12 @@ async function AuthenticatedHome() {
             href="/negocios"
           >
             Explorar negocios
+          </Link>
+          <Link
+            className="hidden min-h-10 items-center rounded-xl border border-[#dce5df] px-3 text-sm font-semibold text-[#35554c] transition hover:bg-white sm:inline-flex sm:px-4"
+            href="/favoritos"
+          >
+            Favoritos
           </Link>
           <SignOutButton />
         </nav>
@@ -461,6 +485,7 @@ async function AuthenticatedHome() {
             payments: clientPayments.filter(
               (payment) => payment.appointmentId === appointment.id,
             ),
+            review: clientReviewsByAppointmentId.get(appointment.id) ?? null,
           }))}
           now={currentTime}
         />

@@ -1,0 +1,181 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fa4ad521-30a9-4d27-895b-2956fff2923f",
+  "prevIds": [
+    "fa9811e4-a4d3-44d6-bf19-c9fce65e9517"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_reviews"
+      ],
+      "writes": [
+        "s|tbl|public.business_reviews",
+        "n|tbl|public.business_reviews",
+        "e|tbl|public.business_reviews",
+        "n|rel|public.business_reviews",
+        "n|type|public.business_reviews",
+        "n|rel|public.business_reviews_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_reviews"
+      ],
+      "writes": [
+        "s|fk|public.business_reviews.business_reviews_appointment_id_appointments_id_fkey",
+        "n|fk|public.business_reviews.business_reviews_appointment_id_appointments_id_fkey",
+        "e|fk|public.business_reviews.business_reviews_appointment_id_appointments_id_fkey",
+        "n|con|public.business_reviews.business_reviews_appointment_id_appointments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.business_reviews",
+        "n|sch|public",
+        "n|tbl|public.appointments",
+        "n|sch|public",
+        "n|col|public.business_reviews.appointment_id",
+        "n|col|public.appointments.id",
+        "e|uniqueness|public.appointments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "business_reviews",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "appointment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "rating",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "comment",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "business_reviews_appointment_id_appointments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "appointment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "appointments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "business_reviews_pkey",
+        "columns": [
+          "appointment_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "business_reviews_rating_range",
+        "value": "\"rating\" between 1 and 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_reviews",
+        "name": "business_reviews_comment_length",
+        "value": "\"comment\" is null or length(btrim(\"comment\")) between 1 and 1000",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

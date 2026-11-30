@@ -141,6 +141,26 @@ export const businesses = pgTable(
   ],
 );
 
+export const businessFavorites = pgTable(
+  "business_favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: "business_favorites_pk",
+      columns: [table.userId, table.businessId],
+    }),
+    index("business_favorites_business_id_idx").on(table.businessId),
+  ],
+);
+
 export const staffInvitations = pgTable(
   "staff_invitations",
   {
@@ -346,6 +366,28 @@ export const appointments = pgTable(
   ],
 );
 
+export const businessReviews = pgTable(
+  "business_reviews",
+  {
+    appointmentId: uuid("appointment_id")
+      .primaryKey()
+      .references(() => appointments.id, { onDelete: "cascade" }),
+    rating: smallint("rating").notNull(),
+    comment: text("comment"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "business_reviews_rating_range",
+      sql`${table.rating} between 1 and 5`,
+    ),
+    check(
+      "business_reviews_comment_length",
+      sql`${table.comment} is null or length(btrim(${table.comment})) between 1 and 1000`,
+    ),
+  ],
+);
+
 export const payments = pgTable(
   "payments",
   {
@@ -402,6 +444,7 @@ export const relations = defineRelations(
     verification,
     rateLimit,
     businesses,
+    businessFavorites,
     staffInvitations,
     services,
     staff,
@@ -409,6 +452,7 @@ export const relations = defineRelations(
     workingHours,
     timeOff,
     appointments,
+    businessReviews,
     payments,
   },
   (r) => ({
@@ -419,6 +463,7 @@ export const relations = defineRelations(
         from: r.user.id,
         to: r.businesses.ownerId,
       }),
+      businessFavorites: r.many.businessFavorites(),
       staffMemberships: r.many.staff({
         from: r.user.id,
         to: r.staff.userId,
@@ -452,6 +497,14 @@ export const relations = defineRelations(
       staff: r.many.staff(),
       invitations: r.many.staffInvitations(),
       appointments: r.many.appointments(),
+      favorites: r.many.businessFavorites(),
+    },
+    businessFavorites: {
+      user: r.one.user({ from: r.businessFavorites.userId, to: r.user.id }),
+      business: r.one.businesses({
+        from: r.businessFavorites.businessId,
+        to: r.businesses.id,
+      }),
     },
     staffInvitations: {
       business: r.one.businesses({
@@ -518,7 +571,17 @@ export const relations = defineRelations(
         from: r.appointments.clientId,
         to: r.user.id,
       }),
+      review: r.one.businessReviews({
+        from: r.appointments.id,
+        to: r.businessReviews.appointmentId,
+      }),
       payments: r.many.payments(),
+    },
+    businessReviews: {
+      appointment: r.one.appointments({
+        from: r.businessReviews.appointmentId,
+        to: r.appointments.id,
+      }),
     },
     payments: {
       appointment: r.one.appointments({

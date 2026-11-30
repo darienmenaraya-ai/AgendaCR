@@ -240,6 +240,8 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Perfiles públicos por negocio (`/[slug]`) con SEO básico
 - [x] Dashboard de métricas
 - [x] Enlace de WhatsApp
+- [x] Negocios favoritos por cuenta (código y migración aplicados a la rama de pruebas; pendiente migrar producción al cierre)
+- [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a pruebas)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
 - [ ] Asistente de reservas con IA

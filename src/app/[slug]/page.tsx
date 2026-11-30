@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import { BookingForm } from "@/features/appointments/components/booking-form";
 import { getLocalDateForInstant } from "@/features/availability/availability";
@@ -89,7 +89,8 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
   if (!business) notFound();
 
   const { db } = await import("@/db");
-  const { services } = await import("@/db/schema");
+  const { appointments, businessReviews, services } =
+    await import("@/db/schema");
   const activeServices = await db
     .select({
       id: services.id,
@@ -102,6 +103,36 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
       and(eq(services.businessId, business.id), eq(services.active, true)),
     );
   const publicServices = activeServices;
+  const [reviewSummary] = await db
+    .select({
+      average: sql<number>`coalesce(avg(${businessReviews.rating}), 0)::float`,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(businessReviews)
+    .innerJoin(appointments, eq(businessReviews.appointmentId, appointments.id))
+    .where(
+      and(
+        eq(appointments.businessId, business.id),
+        eq(appointments.status, "completed"),
+      ),
+    );
+  const recentReviews = await db
+    .select({
+      appointmentId: businessReviews.appointmentId,
+      rating: businessReviews.rating,
+      comment: businessReviews.comment,
+      createdAt: businessReviews.createdAt,
+    })
+    .from(businessReviews)
+    .innerJoin(appointments, eq(businessReviews.appointmentId, appointments.id))
+    .where(
+      and(
+        eq(appointments.businessId, business.id),
+        eq(appointments.status, "completed"),
+      ),
+    )
+    .orderBy(desc(businessReviews.createdAt))
+    .limit(8);
   const { auth } = await import("@/lib/auth");
   const session = await auth.api.getSession({ headers: await headers() });
   const { staff } = await import("@/db/schema");
@@ -189,6 +220,28 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
           <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
             {business.name}
           </h1>
+          <div
+            className="mt-3 flex items-center gap-2 text-sm"
+            aria-label={`${reviewSummary.average.toFixed(1)} de 5, ${reviewSummary.count} reseñas verificadas`}
+          >
+            {reviewSummary.count > 0 ? (
+              <>
+                <span className="font-semibold text-[#1e5949]">
+                  ★ {reviewSummary.average.toFixed(1)}
+                </span>
+                <span className="text-[#52645d]">
+                  · {reviewSummary.count}{" "}
+                  {reviewSummary.count === 1
+                    ? "reseña verificada"
+                    : "reseñas verificadas"}
+                </span>
+              </>
+            ) : (
+              <span className="text-[#52645d]">
+                Aún sin reseñas verificadas
+              </span>
+            )}
+          </div>
           <p className="mt-4 max-w-lg leading-7 text-[#52645d]">
             Escoge el servicio y el horario que mejor se ajuste a tu día. Las
             horas se muestran en la zona horaria del negocio.
@@ -242,6 +295,52 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
               </ul>
             )}
           </div>
+          <section className="mt-10" aria-labelledby="business-reviews-title">
+            <h2 className="text-sm font-semibold" id="business-reviews-title">
+              Opiniones de clientes
+            </h2>
+            {recentReviews.length === 0 ? (
+              <p className="mt-3 rounded-xl border border-[#e2eae4] bg-white p-4 text-sm text-[#52645d]">
+                Las reseñas aparecerán aquí después de que clientes completen
+                una cita.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {recentReviews.map((review) => (
+                  <li
+                    className="rounded-xl border border-[#e2eae4] bg-white p-4"
+                    key={review.appointmentId}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="text-sm font-semibold text-[#1e5949]"
+                        aria-label={`${review.rating} de 5 estrellas`}
+                      >
+                        {"★".repeat(review.rating)}
+                        {"☆".repeat(5 - review.rating)}
+                      </span>
+                      <span className="text-xs text-[#52645d]">
+                        Cliente verificado
+                      </span>
+                    </div>
+                    {review.comment && (
+                      <p className="mt-2 text-sm leading-6 text-[#52645d]">
+                        {review.comment}
+                      </p>
+                    )}
+                    <time
+                      className="mt-2 block text-xs text-[#718078]"
+                      dateTime={review.createdAt.toISOString()}
+                    >
+                      {new Intl.DateTimeFormat("es-CR", {
+                        dateStyle: "medium",
+                      }).format(review.createdAt)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         <section className="h-fit rounded-[24px] border border-[#e2eae4] bg-white p-5 shadow-[0_18px_60px_rgba(30,67,55,0.08)] sm:p-8">

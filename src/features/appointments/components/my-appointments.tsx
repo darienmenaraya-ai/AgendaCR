@@ -1,7 +1,14 @@
 import { ClientCancelButton } from "@/features/appointments/components/client-cancel-button";
 import { ClientRescheduleForm } from "@/features/appointments/components/client-reschedule-form";
 import { ClientPaymentManager } from "@/features/payments/components/client-payment-manager";
+import { BusinessReviewForm } from "@/features/businesses/components/business-review-form";
 import type { PaymentRecord } from "@/features/payments/types";
+
+type ClientReview = {
+  rating: number;
+  comment: string | null;
+  createdAt: Date;
+};
 
 type ClientAppointment = {
   id: string;
@@ -15,6 +22,7 @@ type ClientAppointment = {
   endsAt: Date;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
   payments: PaymentRecord[];
+  review: ClientReview | null;
 };
 
 const labels: Record<ClientAppointment["status"], string> = {
@@ -121,6 +129,22 @@ export function MyAppointments({
                     antes.
                   </p>
                 ) : null}
+                {appointment.status === "completed" &&
+                  (appointment.review ? (
+                    <div className="mt-4 rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4">
+                      <p className="text-sm font-semibold text-[#1e5949]">
+                        Tu reseña · {"★".repeat(appointment.review.rating)}
+                        {"☆".repeat(5 - appointment.review.rating)}
+                      </p>
+                      {appointment.review.comment && (
+                        <p className="mt-2 text-sm leading-6 text-[#52645d]">
+                          {appointment.review.comment}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <BusinessReviewForm appointmentId={appointment.id} />
+                  ))}
                 {appointment.status !== "cancelled" &&
                   appointment.status !== "no_show" && (
                     <ClientPaymentManager

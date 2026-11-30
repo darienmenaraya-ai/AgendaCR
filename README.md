@@ -89,6 +89,10 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
 Las citas de clientes se cancelan en línea hasta dos horas antes. Los horarios se calculan en la zona horaria del negocio y se guardan como instantes UTC.
 
+Las personas con una cuenta pueden guardar negocios desde el directorio y consultarlos en `/favoritos`. Solo la cuenta que creó cada favorito puede verlo o quitarlo. Los clientes pueden reprogramar sus citas activas desde **Mis citas**, hasta dos horas antes del horario actual.
+
+Después de que una cita se marca como completada, el cliente puede publicar una reseña verificada con una calificación de 1 a 5 y un comentario opcional. Cada cita admite una sola reseña; los perfiles públicos y el directorio muestran el promedio y las opiniones sin revelar el nombre del cliente.
+
 AgendaCR incluye un manifiesto web y un modo instalable. El service worker conserva recursos estáticos y muestra una página sin conexión; no almacena citas, sesiones ni respuestas de la API en caché.
 
 Para sumar profesionales, envía una invitación desde la sección **Equipo** en `/inicio`. Si Resend está configurado, la persona recibirá un correo con un enlace de un solo uso; también puedes copiar el enlace desde el panel. La persona debe iniciar sesión o crear una cuenta con el correo invitado. El enlace vence en siete días. Tras aceptarlo, asigna los servicios que ofrecerá y configura su horario y ausencias desde el panel.
@@ -122,7 +126,7 @@ flowchart TD
 - Los intentos de inicio de sesión y registro, las consultas de disponibilidad, las reservas, el calendario administrativo, los reportes de pago y las invitaciones tienen límites compartidos entre instancias, respaldados por Neon.
 - Los servicios se desactivan para conservar el historial relacionado con citas anteriores.
 - `npm run email:test` comprueba la API de Resend con `onboarding@resend.dev` y `delivered@resend.dev`. Es una simulación para desarrollo; no envía mensajes a clientes ni verifica una cuenta real.
-- Las notificaciones de solicitud, confirmación y cancelación de citas usan Resend si se configuran `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. Si faltan, las citas siguen funcionando sin enviar correos.
+- Las notificaciones de solicitud, confirmación, cancelación y reprogramación usan Resend si se configuran `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. Si faltan, las citas siguen funcionando sin enviar correos.
 - El recordatorio automático se ejecuta cada hora en Vercel y busca citas confirmadas para dentro de 24 horas. Configura `CRON_SECRET` en Vercel para proteger el endpoint del cron.
 - Al configurar `RESEND_API_KEY` y `RESEND_FROM_EMAIL`, Better Auth exige verificar el correo al registrarse y vuelve a solicitar un enlace si una persona intenta iniciar sesión sin verificarlo. El enlace vence en una hora y, al abrirlo, la cuenta inicia sesión automáticamente. Sin las credenciales de Resend, la verificación queda desactivada para que el desarrollo local siga funcionando. Para enviar invitaciones del equipo, configura esas mismas variables; si faltan, el enlace se puede compartir manualmente.
 
