@@ -244,6 +244,7 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a pruebas)
 - [x] Lista de espera por servicio y fecha (migración aplicada a pruebas; los avisos automáticos requieren Resend)
 - [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a pruebas)
+- [x] Directorio privado de clientes por negocio con búsqueda y resumen de visitas
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
 - [ ] Asistente de reservas con IA

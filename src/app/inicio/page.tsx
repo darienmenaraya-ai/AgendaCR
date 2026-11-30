@@ -18,6 +18,7 @@ import { getLocalDateForInstant } from "@/features/availability/availability";
 import { TeamManager } from "@/features/staff/components/team-manager";
 import { DashboardMetrics } from "@/features/dashboard/components/dashboard-metrics";
 import { WaitlistPanel } from "@/features/waitlist/components/waitlist-panel";
+import { BusinessClientDirectory } from "@/features/businesses/components/business-client-directory";
 
 export const metadata = {
   title: "Tu espacio",
@@ -58,7 +59,8 @@ async function AuthenticatedHome() {
     user,
     workingHours,
   } = await import("@/db/schema");
-  const { and, asc, desc, eq, gt, inArray, or } = await import("drizzle-orm");
+  const { and, asc, desc, eq, gt, inArray, or, sql } =
+    await import("drizzle-orm");
   const currentTime = new Date();
   const ownedBusinesses = await db
     .select({
@@ -225,8 +227,48 @@ async function AuthenticatedHome() {
           .orderBy(asc(appointments.startsAt))
           .limit(50)
       : [];
+  const clientDirectoryEntries =
+    visibleBusinessIds.length || ownStaffIds.length
+      ? await db
+          .select({
+            businessId: appointments.businessId,
+            businessName: businesses.name,
+            businessTimeZone: businesses.timezone,
+            clientId: appointments.clientId,
+            clientName: user.name,
+            clientEmail: user.email,
+            completedAppointments: sql<number>`count(*) filter (where ${appointments.status} = 'completed')::int`,
+            lastAppointmentAt: sql<Date>`max(${appointments.startsAt})`,
+          })
+          .from(appointments)
+          .innerJoin(businesses, eq(appointments.businessId, businesses.id))
+          .innerJoin(user, eq(appointments.clientId, user.id))
+          .where(
+            or(
+              ...(visibleBusinessIds.length
+                ? [inArray(appointments.businessId, visibleBusinessIds)]
+                : []),
+              ...(ownStaffIds.length
+                ? [inArray(appointments.staffId, ownStaffIds)]
+                : []),
+            ),
+          )
+          .groupBy(
+            appointments.businessId,
+            businesses.name,
+            businesses.timezone,
+            appointments.clientId,
+            user.name,
+            user.email,
+          )
+          .orderBy(desc(sql`max(${appointments.startsAt})`))
+          .limit(200)
+      : [];
   const ownerClientIds = Array.from(
-    new Set(ownerAppointments.map(({ clientId }) => clientId)),
+    new Set([
+      ...ownerAppointments.map(({ clientId }) => clientId),
+      ...clientDirectoryEntries.map(({ clientId }) => clientId),
+    ]),
   );
   const noteBusinessIds = Array.from(
     new Set([
@@ -601,6 +643,16 @@ async function AuthenticatedHome() {
           emailConfigured={Boolean(
             process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL,
           )}
+        />
+
+        <BusinessClientDirectory
+          clients={clientDirectoryEntries.map((client) => ({
+            ...client,
+            privateNote:
+              ownerClientNotesByKey.get(
+                `${client.businessId}:${client.clientId}`,
+              )?.note ?? null,
+          }))}
         />
 
         {ownedBusinesses.map((business) => (

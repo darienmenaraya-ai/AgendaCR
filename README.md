@@ -97,6 +97,8 @@ Si no hay horarios para un servicio y fecha, un cliente con sesión puede apunta
 
 El equipo puede guardar una nota privada por cliente y negocio desde una de sus citas. La nota no aparece para el cliente ni para otros negocios; los miembros activos del equipo pueden consultarla y actualizarla.
 
+El panel incluye un directorio privado de clientes por negocio, con búsqueda por nombre, correo o negocio, un resumen de visitas completadas y acceso a sus notas privadas.
+
 AgendaCR incluye un manifiesto web y un modo instalable. El service worker conserva recursos estáticos y muestra una página sin conexión; no almacena citas, sesiones ni respuestas de la API en caché.
 
 Para sumar profesionales, envía una invitación desde la sección **Equipo** en `/inicio`. Si Resend está configurado, la persona recibirá un correo con un enlace de un solo uso; también puedes copiar el enlace desde el panel. La persona debe iniciar sesión o crear una cuenta con el correo invitado. El enlace vence en siete días. Tras aceptarlo, asigna los servicios que ofrecerá y configura su horario y ausencias desde el panel.
