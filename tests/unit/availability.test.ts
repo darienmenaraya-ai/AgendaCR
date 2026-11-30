@@ -87,6 +87,20 @@ describe("calculateAvailability", () => {
     expect(slots[0]?.startsAt.toISOString()).toBe("2026-11-23T16:30:00.000Z");
   });
 
+  it("uses a business-specific minimum booking notice", () => {
+    const slots = calculateAvailability({
+      date: "2026-11-23",
+      timeZone: "America/Costa_Rica",
+      durationMinutes: 15,
+      workingIntervals: [{ startTime: "09:00", endTime: "12:00" }],
+      blockedIntervals: [],
+      now: new Date("2026-11-23T15:20:00.000Z"),
+      minimumLeadTimeMinutes: 120,
+    });
+
+    expect(slots[0]?.startsAt.toISOString()).toBe("2026-11-23T17:30:00.000Z");
+  });
+
   it("returns no slots for invalid durations or invalid time zones", () => {
     const input = {
       date: "2026-11-23",

@@ -41,7 +41,11 @@ export async function findAvailableSlotsForService({
     workingHours,
   } = await import("@/db/schema");
   const [business] = await db
-    .select({ id: businesses.id, timezone: businesses.timezone })
+    .select({
+      id: businesses.id,
+      timezone: businesses.timezone,
+      minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+    })
     .from(businesses)
     .where(eq(businesses.id, businessId))
     .limit(1);
@@ -142,6 +146,7 @@ export async function findAvailableSlotsForService({
         ...appointmentRows.filter((block) => block.staffId === staffId),
       ],
       now,
+      minimumLeadTimeMinutes: business.minimumBookingNoticeMinutes,
     }).map(({ startsAt, endsAt }) => ({
       staffId,
       staffName: displayName,

@@ -87,7 +87,9 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 4. Un cliente inicia sesión, selecciona un servicio y un espacio disponible, y envía la solicitud.
 5. El dueño puede confirmar o cancelar la solicitud. Después de su hora de finalización, puede marcarla como completada o como inasistencia.
 
-Las citas de clientes se cancelan en línea hasta dos horas antes. Los horarios se calculan en la zona horaria del negocio y se guardan como instantes UTC.
+Los horarios se calculan en la zona horaria del negocio y se guardan como instantes UTC.
+
+Cada negocio puede configurar la anticipación mínima para reservar y el plazo para cancelar o reprogramar desde los datos del negocio. Los clientes ven estas reglas en el perfil público y en sus citas; el servidor las vuelve a comprobar al consultar horarios y guardar los cambios.
 
 Las personas con una cuenta pueden guardar negocios desde el directorio y consultarlos en `/favoritos`. Solo la cuenta que creó cada favorito puede verlo o quitarlo. Los clientes pueden reprogramar sus citas activas desde **Mis citas**, hasta dos horas antes del horario actual.
 

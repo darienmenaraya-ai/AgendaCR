@@ -25,6 +25,8 @@ const getPublicBusiness = cache(async (slug: string) => {
       name: businesses.name,
       slug: businesses.slug,
       timezone: businesses.timezone,
+      minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      cancellationWindowHours: businesses.cancellationWindowHours,
       phone: businesses.phone,
       whatsapp: businesses.whatsapp,
     })
@@ -377,6 +379,15 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
                   : session
                     ? "Selecciona un horario libre y envía tu solicitud al negocio."
                     : "Puedes consultar los servicios y sus precios. Para solicitar una cita necesitas una cuenta."}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-[#52645d]">
+                {business.minimumBookingNoticeMinutes === 0
+                  ? "Este negocio no requiere anticipación mínima para reservar. "
+                  : `Este negocio requiere ${business.minimumBookingNoticeMinutes} minutos de anticipación. `}
+                Las citas se pueden cancelar o reprogramar{" "}
+                {business.cancellationWindowHours === 0
+                  ? "hasta la hora de la cita."
+                  : `hasta ${business.cancellationWindowHours} ${business.cancellationWindowHours === 1 ? "hora" : "horas"} antes.`}
               </p>
 
               {session ? (

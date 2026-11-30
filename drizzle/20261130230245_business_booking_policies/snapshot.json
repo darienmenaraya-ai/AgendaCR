@@ -1,0 +1,139 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b65096a5-ca91-454a-be26-d1365ea5fc6f",
+  "prevIds": [
+    "2517865b-d53b-4808-9d3d-43185c7adbf3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "minimum_booking_notice_minutes"
+      ],
+      "writes": [
+        "s|col|public.businesses.minimum_booking_notice_minutes",
+        "n|col|public.businesses.minimum_booking_notice_minutes",
+        "e|col|public.businesses.minimum_booking_notice_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "cancellation_window_hours"
+      ],
+      "writes": [
+        "s|col|public.businesses.cancellation_window_hours",
+        "n|col|public.businesses.cancellation_window_hours",
+        "e|col|public.businesses.cancellation_window_hours"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "businesses"
+      ],
+      "writes": [
+        "s|ck|public.businesses.businesses_minimum_booking_notice_range",
+        "n|ck|public.businesses.businesses_minimum_booking_notice_range",
+        "e|ck|public.businesses.businesses_minimum_booking_notice_range",
+        "n|con|public.businesses.businesses_minimum_booking_notice_range"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.businesses.minimum_booking_notice_minutes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "businesses"
+      ],
+      "writes": [
+        "s|ck|public.businesses.businesses_cancellation_window_range",
+        "n|ck|public.businesses.businesses_cancellation_window_range",
+        "e|ck|public.businesses.businesses_cancellation_window_range",
+        "n|con|public.businesses.businesses_cancellation_window_range"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.businesses.cancellation_window_hours"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "minimum_booking_notice_minutes",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "60",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "cancellation_window_hours",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "2",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "businesses_minimum_booking_notice_range",
+        "value": "\"minimum_booking_notice_minutes\" between 0 and 10080",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "businesses_cancellation_window_range",
+        "value": "\"cancellation_window_hours\" between 0 and 720",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

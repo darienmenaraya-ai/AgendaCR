@@ -142,6 +142,12 @@ export const businesses = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     timezone: text("timezone").notNull().default("America/Costa_Rica"),
+    minimumBookingNoticeMinutes: smallint("minimum_booking_notice_minutes")
+      .notNull()
+      .default(60),
+    cancellationWindowHours: smallint("cancellation_window_hours")
+      .notNull()
+      .default(2),
     phone: text("phone"),
     whatsapp: text("whatsapp"),
     createdAt: instant("created_at").notNull().defaultNow(),
@@ -149,6 +155,14 @@ export const businesses = pgTable(
   (table) => [
     unique("businesses_slug_unique").on(table.slug),
     index("businesses_owner_id_idx").on(table.ownerId),
+    check(
+      "businesses_minimum_booking_notice_range",
+      sql`${table.minimumBookingNoticeMinutes} between 0 and 10080`,
+    ),
+    check(
+      "businesses_cancellation_window_range",
+      sql`${table.cancellationWindowHours} between 0 and 720`,
+    ),
   ],
 );
 

@@ -137,6 +137,32 @@ test("una persona puede registrarse, elegir un espacio y solicitar una cita", as
   await expect(
     page.getByRole("heading", { name: "Profesionales" }),
   ).toBeVisible();
+  const businessProfile = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Negocio de prueba AgendaCR" }),
+  });
+  await businessProfile.getByText("Editar datos del negocio").click();
+  await businessProfile
+    .getByLabel("Anticipación mínima para reservar (minutos)")
+    .fill("0");
+  await businessProfile
+    .getByLabel("Permitir cancelar o reprogramar hasta (horas antes)")
+    .fill("1");
+  await businessProfile
+    .getByRole("button", { name: "Guardar cambios" })
+    .click();
+  await expect(
+    businessProfile.getByRole("status").filter({
+      hasText: "Datos del negocio actualizados.",
+    }),
+  ).toBeVisible();
+  const [updatedBusinessPolicy] = await sql`
+    SELECT minimum_booking_notice_minutes, cancellation_window_hours
+    FROM businesses WHERE id = ${fixture.businessId}
+  `;
+  expect(updatedBusinessPolicy).toEqual({
+    minimum_booking_notice_minutes: 0,
+    cancellation_window_hours: 1,
+  });
   await expect(
     page.getByRole("heading", {
       name: "Calendario de Negocio de prueba AgendaCR",

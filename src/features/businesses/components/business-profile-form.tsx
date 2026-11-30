@@ -14,6 +14,8 @@ type BusinessProfile = {
   slug: string;
   phone: string | null;
   whatsapp: string | null;
+  minimumBookingNoticeMinutes: number;
+  cancellationWindowHours: number;
 };
 
 const initialState: UpdateBusinessState = { error: null, success: null };
@@ -93,6 +95,47 @@ export function BusinessProfileForm({
                 type="tel"
               />
             </label>
+          </div>
+          <div className="rounded-xl border border-[#e2eae4] bg-white p-4">
+            <h4 className="text-sm font-semibold text-[#30453e]">
+              Políticas de reserva
+            </h4>
+            <p className="mt-1 text-xs leading-5 text-[#52645d]">
+              Estos límites se aplican a todos los servicios y profesionales de
+              este negocio.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-2 text-sm font-medium">
+                <span>Anticipación mínima para reservar (minutos)</span>
+                <input
+                  className="auth-input"
+                  defaultValue={business.minimumBookingNoticeMinutes}
+                  max={10080}
+                  min={0}
+                  name="minimumBookingNoticeMinutes"
+                  required
+                  type="number"
+                />
+                <span className="block text-xs font-normal text-[#52645d]">
+                  0 permite reservar en el primer espacio disponible.
+                </span>
+              </label>
+              <label className="block space-y-2 text-sm font-medium">
+                <span>Permitir cancelar o reprogramar hasta (horas antes)</span>
+                <input
+                  className="auth-input"
+                  defaultValue={business.cancellationWindowHours}
+                  max={720}
+                  min={0}
+                  name="cancellationWindowHours"
+                  required
+                  type="number"
+                />
+                <span className="block text-xs font-normal text-[#52645d]">
+                  0 permite cambios hasta la hora de la cita.
+                </span>
+              </label>
+            </div>
           </div>
           {state.error && (
             <p aria-live="polite" className="text-sm text-red-700" role="alert">

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { bookingPolicySchema } from "@/features/businesses/booking-policy-schema";
 
 const createBusinessSchema = z.object({
   name: z
@@ -27,9 +28,9 @@ const createBusinessSchema = z.object({
     .transform((value) => value || null),
 });
 
-const updateBusinessSchema = createBusinessSchema.extend({
-  businessId: z.uuid(),
-});
+const updateBusinessSchema = createBusinessSchema
+  .extend({ businessId: z.uuid() })
+  .extend(bookingPolicySchema.shape);
 
 export type CreateBusinessState = {
   error: string | null;
@@ -135,6 +136,8 @@ export async function updateBusinessAction(
         name: parsed.data.name,
         phone: parsed.data.phone,
         whatsapp: parsed.data.whatsapp,
+        minimumBookingNoticeMinutes: parsed.data.minimumBookingNoticeMinutes,
+        cancellationWindowHours: parsed.data.cancellationWindowHours,
       })
       .where(
         and(
@@ -142,7 +145,7 @@ export async function updateBusinessAction(
           eq(businesses.ownerId, session.user.id),
         ),
       )
-      .returning({ id: businesses.id });
+      .returning({ id: businesses.id, slug: businesses.slug });
 
     if (updated.length === 0) {
       return {
@@ -152,6 +155,7 @@ export async function updateBusinessAction(
     }
 
     revalidatePath("/inicio");
+    revalidatePath(`/${updated[0].slug}`);
     return { error: null, success: "Datos del negocio actualizados." };
   } catch (error) {
     console.error("No se pudieron actualizar los datos del negocio.", error);

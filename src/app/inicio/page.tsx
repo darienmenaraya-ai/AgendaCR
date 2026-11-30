@@ -73,6 +73,8 @@ async function AuthenticatedHome() {
       phone: businesses.phone,
       whatsapp: businesses.whatsapp,
       timezone: businesses.timezone,
+      minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      cancellationWindowHours: businesses.cancellationWindowHours,
     })
     .from(businesses)
     .where(eq(businesses.ownerId, session.user.id));
@@ -353,6 +355,7 @@ async function AuthenticatedHome() {
       startsAt: appointments.startsAt,
       endsAt: appointments.endsAt,
       status: appointments.status,
+      cancellationWindowHours: businesses.cancellationWindowHours,
       priceCrc: appointments.priceCrc,
       discountCrc: appointments.discountCrc,
       totalPriceCrc: appointments.totalPriceCrc,

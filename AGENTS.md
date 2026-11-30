@@ -246,6 +246,7 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a pruebas)
 - [x] Directorio privado de clientes por negocio con búsqueda y resumen de visitas
 - [x] Códigos de descuento por negocio con precio histórico guardado en cada cita (migración aplicada a pruebas)
+- [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a pruebas)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
 - [ ] Asistente de reservas con IA

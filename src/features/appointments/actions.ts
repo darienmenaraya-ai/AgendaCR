@@ -440,9 +440,32 @@ export async function cancelMyAppointmentAction(
     }
 
     const { db } = await import("@/db");
-    const { appointments } = await import("@/db/schema");
+    const { appointments, businesses } = await import("@/db/schema");
     const { and, eq, gt, inArray } = await import("drizzle-orm");
-    const cancellationCutoff = new Date(Date.now() + 2 * 60 * 60 * 1_000);
+    const [current] = await db
+      .select({
+        startsAt: appointments.startsAt,
+        cancellationWindowHours: businesses.cancellationWindowHours,
+      })
+      .from(appointments)
+      .innerJoin(businesses, eq(appointments.businessId, businesses.id))
+      .where(
+        and(
+          eq(appointments.id, parsed.data.appointmentId),
+          eq(appointments.clientId, session.user.id),
+          inArray(appointments.status, ["pending", "confirmed"]),
+        ),
+      )
+      .limit(1);
+    if (!current) {
+      return {
+        error: "No encontramos una cita que puedas cancelar.",
+        success: null,
+      };
+    }
+    const cancellationCutoff = new Date(
+      Date.now() + current.cancellationWindowHours * 60 * 60 * 1_000,
+    );
     const updated = await db
       .update(appointments)
       .set({ status: "cancelled" })
@@ -450,6 +473,7 @@ export async function cancelMyAppointmentAction(
         and(
           eq(appointments.id, parsed.data.appointmentId),
           eq(appointments.clientId, session.user.id),
+          eq(appointments.startsAt, current.startsAt),
           inArray(appointments.status, ["pending", "confirmed"]),
           gt(appointments.startsAt, cancellationCutoff),
         ),
@@ -458,8 +482,7 @@ export async function cancelMyAppointmentAction(
 
     if (updated.length === 0) {
       return {
-        error:
-          "No se pudo cancelar: la cita cambió de estado o faltan menos de 2 horas.",
+        error: `No se pudo cancelar: la cita cambió de estado o faltan menos de ${current.cancellationWindowHours} horas.`,
         success: null,
       };
     }
@@ -567,6 +590,7 @@ export async function rescheduleMyAppointmentAction(
         serviceId: appointments.serviceId,
         startsAt: appointments.startsAt,
         timeZone: businesses.timezone,
+        cancellationWindowHours: businesses.cancellationWindowHours,
         businessName: businesses.name,
         businessOwnerEmail: user.email,
         serviceName: services.name,
@@ -586,10 +610,12 @@ export async function rescheduleMyAppointmentAction(
       )
       .limit(1);
 
-    const cutoff = new Date(Date.now() + 2 * 60 * 60 * 1_000);
+    const cutoff = new Date(
+      Date.now() + (current?.cancellationWindowHours ?? 2) * 60 * 60 * 1_000,
+    );
     if (!current || current.startsAt <= cutoff) {
       return {
-        error: "Solo puedes reprogramar la cita hasta 2 horas antes.",
+        error: `Solo puedes reprogramar la cita hasta ${current?.cancellationWindowHours ?? 2} horas antes.`,
         success: null,
       };
     }

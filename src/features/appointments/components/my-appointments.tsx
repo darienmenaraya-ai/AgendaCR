@@ -16,6 +16,7 @@ type ClientAppointment = {
   serviceId: string;
   businessName: string;
   timeZone: string;
+  cancellationWindowHours: number;
   serviceName: string;
   professionalName: string;
   startsAt: Date;
@@ -77,11 +78,15 @@ export function MyAppointments({
               timeZone: appointment.timeZone,
               timeStyle: "short",
             }).format(appointment.endsAt);
+            const cancellationPolicyLabel =
+              appointment.cancellationWindowHours === 0
+                ? "hasta la hora de la cita"
+                : `hasta ${appointment.cancellationWindowHours} ${appointment.cancellationWindowHours === 1 ? "hora" : "horas"} antes`;
             const canCancel =
               (appointment.status === "pending" ||
                 appointment.status === "confirmed") &&
               appointment.startsAt.getTime() - now.getTime() >
-                2 * 60 * 60 * 1_000;
+                appointment.cancellationWindowHours * 60 * 60 * 1_000;
             const canReschedule = canCancel;
             const dateParts = new Intl.DateTimeFormat("en-US", {
               timeZone: appointment.timeZone,
@@ -140,7 +145,8 @@ export function MyAppointments({
                 ) : appointment.status === "pending" ||
                   appointment.status === "confirmed" ? (
                   <p className="mt-4 text-xs text-[#52645d]">
-                    La cancelación en línea está disponible hasta 2 horas antes.
+                    La cancelación en línea está disponible{" "}
+                    {cancellationPolicyLabel}.
                   </p>
                 ) : null}
                 {canReschedule ? (
@@ -154,8 +160,8 @@ export function MyAppointments({
                 ) : appointment.status === "pending" ||
                   appointment.status === "confirmed" ? (
                   <p className="mt-2 text-xs text-[#52645d]">
-                    La reprogramación en línea está disponible hasta 2 horas
-                    antes.
+                    La reprogramación en línea está disponible{" "}
+                    {cancellationPolicyLabel}.
                   </p>
                 ) : null}
                 {appointment.status === "completed" &&
