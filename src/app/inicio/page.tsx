@@ -46,6 +46,7 @@ async function AuthenticatedHome() {
   const {
     appointments,
     businesses,
+    businessClientNotes,
     businessReviews,
     waitlistEntries,
     payments,
@@ -195,6 +196,7 @@ async function AuthenticatedHome() {
           .select({
             id: appointments.id,
             businessId: appointments.businessId,
+            clientId: appointments.clientId,
             businessName: businesses.name,
             timeZone: businesses.timezone,
             serviceName: services.name,
@@ -223,6 +225,51 @@ async function AuthenticatedHome() {
           .orderBy(asc(appointments.startsAt))
           .limit(50)
       : [];
+  const ownerClientIds = Array.from(
+    new Set(ownerAppointments.map(({ clientId }) => clientId)),
+  );
+  const noteBusinessIds = Array.from(
+    new Set([
+      ...visibleBusinessIds,
+      ...ownStaffMemberships.map(({ businessId }) => businessId),
+    ]),
+  );
+  const ownerClientNotes =
+    ownerClientIds.length && noteBusinessIds.length
+      ? await db
+          .select({
+            businessId: businessClientNotes.businessId,
+            clientId: businessClientNotes.clientId,
+            note: businessClientNotes.note,
+            updatedAt: businessClientNotes.updatedAt,
+          })
+          .from(businessClientNotes)
+          .where(
+            and(
+              inArray(businessClientNotes.businessId, noteBusinessIds),
+              inArray(businessClientNotes.clientId, ownerClientIds),
+            ),
+          )
+      : [];
+  const ownerClientNotesByKey = new Map(
+    ownerClientNotes.map(({ businessId, clientId, ...note }) => [
+      `${businessId}:${clientId}`,
+      note,
+    ]),
+  );
+  const notedClientPairs = new Set<string>();
+  const ownerAppointmentsWithNotes = ownerAppointments.map((appointment) => {
+    const pairKey = `${appointment.businessId}:${appointment.clientId}`;
+    const showClientNoteEditor = !notedClientPairs.has(pairKey);
+    notedClientPairs.add(pairKey);
+    const note = ownerClientNotesByKey.get(pairKey);
+    return {
+      ...appointment,
+      privateNote: note?.note ?? null,
+      privateNoteUpdatedAt: note?.updatedAt ?? null,
+      showClientNoteEditor,
+    };
+  });
   const clientAppointments = await db
     .select({
       id: appointments.id,
@@ -681,7 +728,7 @@ async function AuthenticatedHome() {
           ))}
 
         <AppointmentManager
-          appointments={ownerAppointments.map((appointment) => ({
+          appointments={ownerAppointmentsWithNotes.map((appointment) => ({
             ...appointment,
             payments: ownerPayments.filter(
               (payment) => payment.appointmentId === appointment.id,

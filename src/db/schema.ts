@@ -434,6 +434,34 @@ export const waitlistEntries = pgTable(
   ],
 );
 
+export const businessClientNotes = pgTable(
+  "business_client_notes",
+  {
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    note: text("note").notNull(),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: "business_client_notes_pk",
+      columns: [table.businessId, table.clientId],
+    }),
+    check(
+      "business_client_notes_note_length",
+      sql`length(btrim(${table.note})) between 1 and 1000`,
+    ),
+    index("business_client_notes_client_idx").on(table.clientId),
+  ],
+);
+
 export const payments = pgTable(
   "payments",
   {
@@ -500,6 +528,7 @@ export const relations = defineRelations(
     appointments,
     businessReviews,
     waitlistEntries,
+    businessClientNotes,
     payments,
   },
   (r) => ({
@@ -512,6 +541,14 @@ export const relations = defineRelations(
       }),
       businessFavorites: r.many.businessFavorites(),
       waitlistEntries: r.many.waitlistEntries(),
+      clientNotes: r.many.businessClientNotes({
+        from: r.user.id,
+        to: r.businessClientNotes.clientId,
+      }),
+      authoredClientNotes: r.many.businessClientNotes({
+        from: r.user.id,
+        to: r.businessClientNotes.updatedBy,
+      }),
       staffMemberships: r.many.staff({
         from: r.user.id,
         to: r.staff.userId,
@@ -547,6 +584,7 @@ export const relations = defineRelations(
       appointments: r.many.appointments(),
       favorites: r.many.businessFavorites(),
       waitlistEntries: r.many.waitlistEntries(),
+      clientNotes: r.many.businessClientNotes(),
     },
     businessFavorites: {
       user: r.one.user({ from: r.businessFavorites.userId, to: r.user.id }),
@@ -645,6 +683,20 @@ export const relations = defineRelations(
       service: r.one.services({
         from: [r.waitlistEntries.serviceId, r.waitlistEntries.businessId],
         to: [r.services.id, r.services.businessId],
+      }),
+    },
+    businessClientNotes: {
+      business: r.one.businesses({
+        from: r.businessClientNotes.businessId,
+        to: r.businesses.id,
+      }),
+      client: r.one.user({
+        from: r.businessClientNotes.clientId,
+        to: r.user.id,
+      }),
+      author: r.one.user({
+        from: r.businessClientNotes.updatedBy,
+        to: r.user.id,
       }),
     },
     payments: {

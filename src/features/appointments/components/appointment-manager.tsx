@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { AppointmentStatusButtons } from "@/features/appointments/components/appointment-status-buttons";
 import { BusinessPaymentManager } from "@/features/payments/components/business-payment-manager";
+import { PrivateClientNoteForm } from "@/features/businesses/components/private-client-note-form";
 import type { BusinessPaymentRecord } from "@/features/payments/types";
 
 export type OwnerAppointment = {
@@ -14,6 +15,10 @@ export type OwnerAppointment = {
   serviceName: string;
   professionalName: string;
   clientName: string;
+  clientId: string;
+  privateNote: string | null;
+  privateNoteUpdatedAt: Date | null;
+  showClientNoteEditor: boolean;
   startsAt: Date;
   endsAt: Date;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
@@ -231,6 +236,14 @@ function AppointmentCard({
           </span>
         </p>
       </div>
+      {appointment.showClientNoteEditor && (
+        <PrivateClientNoteForm
+          businessId={appointment.businessId}
+          clientId={appointment.clientId}
+          key={`${appointment.businessId}:${appointment.clientId}:${appointment.privateNoteUpdatedAt?.getTime() ?? "none"}:${appointment.privateNote ?? ""}`}
+          note={appointment.privateNote}
+        />
+      )}
       {appointment.notes && (
         <p className="mt-3 rounded-lg bg-white p-3 text-sm text-[#52645d]">
           {appointment.notes}

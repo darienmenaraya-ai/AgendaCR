@@ -1,0 +1,317 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8c71760a-c830-4701-be5f-bcae1a4a8834",
+  "prevIds": [
+    "8d1340c8-2300-4cf9-9281-c5d0d08d906b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_client_notes"
+      ],
+      "writes": [
+        "s|tbl|public.business_client_notes",
+        "n|tbl|public.business_client_notes",
+        "e|tbl|public.business_client_notes",
+        "n|rel|public.business_client_notes",
+        "n|type|public.business_client_notes",
+        "n|rel|public.business_client_notes_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "business_client_notes",
+        "business_client_notes_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.business_client_notes_client_idx",
+        "n|idx|public.business_client_notes_client_idx",
+        "e|idx|public.business_client_notes_client_idx",
+        "n|rel|public.business_client_notes_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.business_client_notes",
+        "n|sch|public",
+        "n|col|public.business_client_notes.client_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_client_notes"
+      ],
+      "writes": [
+        "s|fk|public.business_client_notes.business_client_notes_business_id_businesses_id_fkey",
+        "n|fk|public.business_client_notes.business_client_notes_business_id_businesses_id_fkey",
+        "e|fk|public.business_client_notes.business_client_notes_business_id_businesses_id_fkey",
+        "n|con|public.business_client_notes.business_client_notes_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.business_client_notes",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.business_client_notes.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_client_notes"
+      ],
+      "writes": [
+        "s|fk|public.business_client_notes.business_client_notes_client_id_users_id_fkey",
+        "n|fk|public.business_client_notes.business_client_notes_client_id_users_id_fkey",
+        "e|fk|public.business_client_notes.business_client_notes_client_id_users_id_fkey",
+        "n|con|public.business_client_notes.business_client_notes_client_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.business_client_notes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.business_client_notes.client_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "business_client_notes"
+      ],
+      "writes": [
+        "s|fk|public.business_client_notes.business_client_notes_updated_by_users_id_fkey",
+        "n|fk|public.business_client_notes.business_client_notes_updated_by_users_id_fkey",
+        "e|fk|public.business_client_notes.business_client_notes_updated_by_users_id_fkey",
+        "n|con|public.business_client_notes.business_client_notes_updated_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.business_client_notes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.business_client_notes.updated_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "business_client_notes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_client_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_updated_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_pk",
+        "columns": [
+          "business_id",
+          "client_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business_client_notes",
+        "name": "business_client_notes_note_length",
+        "value": "length(btrim(\"note\")) between 1 and 1000",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

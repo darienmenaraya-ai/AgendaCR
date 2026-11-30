@@ -95,6 +95,8 @@ Después de que una cita se marca como completada, el cliente puede publicar una
 
 Si no hay horarios para un servicio y fecha, un cliente con sesión puede apuntarse a la lista de espera. Si una cancelación o reprogramación libera ese espacio, AgendaCR comprueba que siga disponible y, con Resend configurado, avisa primero a la persona que lleva más tiempo esperando. El aviso no reserva la cita. Sin correo configurado, la solicitud permanece visible para el negocio en el panel.
 
+El equipo puede guardar una nota privada por cliente y negocio desde una de sus citas. La nota no aparece para el cliente ni para otros negocios; los miembros activos del equipo pueden consultarla y actualizarla.
+
 AgendaCR incluye un manifiesto web y un modo instalable. El service worker conserva recursos estáticos y muestra una página sin conexión; no almacena citas, sesiones ni respuestas de la API en caché.
 
 Para sumar profesionales, envía una invitación desde la sección **Equipo** en `/inicio`. Si Resend está configurado, la persona recibirá un correo con un enlace de un solo uso; también puedes copiar el enlace desde el panel. La persona debe iniciar sesión o crear una cuenta con el correo invitado. El enlace vence en siete días. Tras aceptarlo, asigna los servicios que ofrecerá y configura su horario y ausencias desde el panel.

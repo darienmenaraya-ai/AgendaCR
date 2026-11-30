@@ -1,6 +1,6 @@
 "use client";
 
-import FullCalendar from "@fullcalendar/react";
+import dynamic from "next/dynamic";
 import type { CalendarRef } from "@fullcalendar/react";
 import breezyThemePlugin from "@fullcalendar/react/themes/breezy";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
@@ -34,6 +34,20 @@ const statusColors: Record<AppointmentCalendarEvent["status"], string> = {
 };
 
 const calendarErrorSchema = z.object({ error: z.string() });
+
+const FullCalendar = dynamic(() => import("@fullcalendar/react"), {
+  ssr: false,
+  loading: () => (
+    <div
+      aria-label="Cargando calendario"
+      aria-live="polite"
+      className="flex min-h-[360px] items-center justify-center rounded-xl border border-[#e6ede8] bg-[#fbfcfa] text-sm text-[#52645d] sm:min-h-[520px]"
+      role="status"
+    >
+      Cargando agenda…
+    </div>
+  ),
+});
 
 export function AppointmentCalendar({
   businessId,
