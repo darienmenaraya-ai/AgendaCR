@@ -26,7 +26,7 @@ export function WaitlistSignup({
   return (
     <form
       action={action}
-      className="mt-3 rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4"
+      className="rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4"
     >
       <input name="businessId" type="hidden" value={businessId} />
       <input name="serviceId" type="hidden" value={serviceId} />

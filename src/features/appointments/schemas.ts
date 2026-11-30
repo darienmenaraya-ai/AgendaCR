@@ -5,6 +5,13 @@ export const createAppointmentSchema = z.object({
   serviceId: z.uuid(),
   staffId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),
+  expectedTotalPriceCrc: z.coerce.number().int().min(0).max(10_000_000),
+  promotionCode: z
+    .string()
+    .trim()
+    .max(32)
+    .transform((value) => (value ? value.toUpperCase() : null))
+    .optional(),
   notes: z
     .string()
     .trim()

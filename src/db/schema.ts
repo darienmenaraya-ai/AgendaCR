@@ -42,6 +42,11 @@ export const waitlistEntryStatus = pgEnum("waitlist_entry_status", [
   "cancelled",
 ]);
 
+export const promotionDiscountType = pgEnum("promotion_discount_type", [
+  "percentage",
+  "fixed",
+]);
+
 // Better Auth core tables. Singular schema keys let its adapter use the
 // standard models while PostgreSQL keeps the project's plural table names.
 export const user = pgTable(
@@ -221,6 +226,40 @@ export const services = pgTable(
   ],
 );
 
+export const promotions = pgTable(
+  "promotions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    discountType: promotionDiscountType("discount_type").notNull(),
+    discountValue: integer("discount_value").notNull(),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    active: boolean("active").notNull().default(true),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("promotions_id_business_id_unique").on(table.id, table.businessId),
+    unique("promotions_business_code_unique").on(table.businessId, table.code),
+    index("promotions_business_active_idx").on(table.businessId, table.active),
+    check(
+      "promotions_code_format_check",
+      sql`${table.code} = upper(${table.code}) and ${table.code} ~ '^[A-Z0-9-]{3,32}$'`,
+    ),
+    check(
+      "promotions_discount_value_check",
+      sql`(${table.discountType} = 'percentage' and ${table.discountValue} between 1 and 100) or (${table.discountType} = 'fixed' and ${table.discountValue} between 1 and 10000000)`,
+    ),
+    check(
+      "promotions_date_range_check",
+      sql`${table.startsOn} is null or ${table.endsOn} is null or ${table.startsOn} <= ${table.endsOn}`,
+    ),
+  ],
+);
+
 export const staff = pgTable(
   "staff",
   {
@@ -332,6 +371,10 @@ export const appointments = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     startsAt: instant("starts_at").notNull(),
     endsAt: instant("ends_at").notNull(),
+    priceCrc: integer("price_crc"),
+    discountCrc: integer("discount_crc"),
+    totalPriceCrc: integer("total_price_crc"),
+    promotionId: uuid("promotion_id"),
     status: appointmentStatus("status").notNull().default("pending"),
     notes: text("notes"),
     createdAt: instant("created_at").notNull().defaultNow(),
@@ -356,6 +399,11 @@ export const appointments = pgTable(
         staffServices.businessId,
       ],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "appointments_promotion_business_fk",
+      columns: [table.promotionId, table.businessId],
+      foreignColumns: [promotions.id, promotions.businessId],
+    }).onDelete("restrict"),
     index("appointments_business_starts_at_idx").on(
       table.businessId,
       table.startsAt,
@@ -368,6 +416,16 @@ export const appointments = pgTable(
     check(
       "appointments_positive_interval",
       sql`${table.startsAt} < ${table.endsAt}`,
+    ),
+    check(
+      "appointments_price_snapshot_check",
+      sql`(
+        ${table.priceCrc} is null and ${table.discountCrc} is null and ${table.totalPriceCrc} is null
+      ) or (
+        ${table.priceCrc} is not null and ${table.discountCrc} is not null and ${table.totalPriceCrc} is not null
+        and ${table.priceCrc} >= 0 and ${table.discountCrc} between 0 and ${table.priceCrc}
+        and ${table.totalPriceCrc} = ${table.priceCrc} - ${table.discountCrc}
+      )`,
     ),
   ],
 );
@@ -521,6 +579,7 @@ export const relations = defineRelations(
     businessFavorites,
     staffInvitations,
     services,
+    promotions,
     staff,
     staffServices,
     workingHours,
@@ -579,6 +638,7 @@ export const relations = defineRelations(
     businesses: {
       owner: r.one.user({ from: r.businesses.ownerId, to: r.user.id }),
       services: r.many.services(),
+      promotions: r.many.promotions(),
       staff: r.many.staff(),
       invitations: r.many.staffInvitations(),
       appointments: r.many.appointments(),
@@ -611,6 +671,13 @@ export const relations = defineRelations(
       staffAssignments: r.many.staffServices(),
       appointments: r.many.appointments(),
       waitlistEntries: r.many.waitlistEntries(),
+    },
+    promotions: {
+      business: r.one.businesses({
+        from: r.promotions.businessId,
+        to: r.businesses.id,
+      }),
+      appointments: r.many.appointments(),
     },
     staff: {
       business: r.one.businesses({
@@ -662,6 +729,10 @@ export const relations = defineRelations(
       review: r.one.businessReviews({
         from: r.appointments.id,
         to: r.businessReviews.appointmentId,
+      }),
+      promotion: r.one.promotions({
+        from: [r.appointments.promotionId, r.appointments.businessId],
+        to: [r.promotions.id, r.promotions.businessId],
       }),
       payments: r.many.payments(),
     },

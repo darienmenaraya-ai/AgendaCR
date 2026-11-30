@@ -20,6 +20,10 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { notifyWaitlistForReleasedSlot } from "@/features/waitlist/notifications";
+import {
+  calculatePromotionDiscount,
+  isPromotionValidOnDate,
+} from "@/features/promotions/discounts";
 
 export type AppointmentActionState = {
   error: string | null;
@@ -122,11 +126,13 @@ export async function createAppointmentAction(
       };
     }
 
-    const { appointments, services, staff } = await import("@/db/schema");
+    const { appointments, promotions, services, staff } =
+      await import("@/db/schema");
     const { and } = await import("drizzle-orm");
     const [appointmentDetails] = await db
       .select({
         serviceName: services.name,
+        priceCrc: services.priceCrc,
         professionalName: staff.displayName,
       })
       .from(services)
@@ -147,6 +153,65 @@ export async function createAppointmentAction(
       };
     }
 
+    let promotionId: string | null = null;
+    let discountCrc = 0;
+    let totalPriceCrc = appointmentDetails.priceCrc;
+    if (parsed.data.promotionCode) {
+      const [promotion] = await db
+        .select({
+          id: promotions.id,
+          startsOn: promotions.startsOn,
+          endsOn: promotions.endsOn,
+          discountType: promotions.discountType,
+          discountValue: promotions.discountValue,
+        })
+        .from(promotions)
+        .where(
+          and(
+            eq(promotions.businessId, business.id),
+            eq(promotions.code, parsed.data.promotionCode),
+            eq(promotions.active, true),
+          ),
+        )
+        .limit(1);
+      const businessToday = getLocalDateForInstant(
+        new Date(),
+        business.timezone,
+      );
+
+      if (
+        !promotion ||
+        !businessToday ||
+        !isPromotionValidOnDate({
+          date: businessToday,
+          startsOn: promotion.startsOn,
+          endsOn: promotion.endsOn,
+        })
+      ) {
+        return {
+          error:
+            "El código promocional dejó de ser válido. Revisa la promoción o reserva sin el descuento.",
+          success: null,
+        };
+      }
+
+      const discount = calculatePromotionDiscount({
+        priceCrc: appointmentDetails.priceCrc,
+        discountType: promotion.discountType,
+        discountValue: promotion.discountValue,
+      });
+      promotionId = promotion.id;
+      discountCrc = discount.discountCrc;
+      totalPriceCrc = discount.totalPriceCrc;
+    }
+    if (parsed.data.expectedTotalPriceCrc !== totalPriceCrc) {
+      return {
+        error:
+          "El precio cambió mientras preparabas la reserva. Actualiza la página y revisa el total antes de intentarlo de nuevo.",
+        success: null,
+      };
+    }
+
     const [createdAppointment] = await db
       .insert(appointments)
       .values({
@@ -156,6 +221,10 @@ export async function createAppointmentAction(
         clientId: session.user.id,
         startsAt,
         endsAt: requestedSlot.endsAt,
+        priceCrc: appointmentDetails.priceCrc,
+        discountCrc,
+        totalPriceCrc,
+        promotionId,
         status: "pending",
         notes: parsed.data.notes,
       })
@@ -176,7 +245,7 @@ export async function createAppointmentAction(
     revalidatePath("/inicio");
     return {
       error: null,
-      success: "Solicitud enviada. El negocio debe confirmar tu cita.",
+      success: `Solicitud enviada. El negocio debe confirmar tu cita. Total registrado: ${new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC", maximumFractionDigits: 0 }).format(totalPriceCrc)}.`,
     };
   } catch (error) {
     if (hasPostgresCode(error, "23P01")) {

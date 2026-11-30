@@ -16,6 +16,7 @@ type BookingFixture = {
   slug: string;
   ownerId: string;
   serviceId: string;
+  promotionCode: string;
   staffId: string;
   date: string;
   clientEmail: string;
@@ -42,6 +43,7 @@ export default async function globalSetup() {
     slug: `e2e-${runId}`,
     ownerId: randomUUID(),
     serviceId: randomUUID(),
+    promotionCode: `E2E-${runId.slice(0, 8).toUpperCase()}`,
     staffId: randomUUID(),
     date: getTomorrowLocalDate(),
     clientEmail: `booking-e2e-${runId}@example.test`,
@@ -62,6 +64,10 @@ export default async function globalSetup() {
     await sql`
       INSERT INTO services (id, business_id, name, duration_minutes, price_crc)
       VALUES (${fixture.serviceId}, ${fixture.businessId}, 'Servicio de prueba', 30, 5000)
+    `;
+    await sql`
+      INSERT INTO promotions (business_id, code, discount_type, discount_value)
+      VALUES (${fixture.businessId}, ${fixture.promotionCode}, 'percentage', 20)
     `;
     await sql`
       INSERT INTO staff (id, business_id, user_id, display_name)

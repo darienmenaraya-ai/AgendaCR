@@ -19,6 +19,7 @@ import { TeamManager } from "@/features/staff/components/team-manager";
 import { DashboardMetrics } from "@/features/dashboard/components/dashboard-metrics";
 import { WaitlistPanel } from "@/features/waitlist/components/waitlist-panel";
 import { BusinessClientDirectory } from "@/features/businesses/components/business-client-directory";
+import { PromotionManager } from "@/features/promotions/components/promotion-manager";
 
 export const metadata = {
   title: "Tu espacio",
@@ -51,6 +52,7 @@ async function AuthenticatedHome() {
     businessReviews,
     waitlistEntries,
     payments,
+    promotions,
     services,
     staff,
     staffInvitations,
@@ -110,6 +112,28 @@ async function AuthenticatedHome() {
             ownedBusinesses.map(({ id }) => id),
           ),
         )
+    : [];
+  const businessPromotions = ownedBusinesses.length
+    ? await db
+        .select({
+          id: promotions.id,
+          businessId: promotions.businessId,
+          code: promotions.code,
+          discountType: promotions.discountType,
+          discountValue: promotions.discountValue,
+          startsOn: promotions.startsOn,
+          endsOn: promotions.endsOn,
+          active: promotions.active,
+        })
+        .from(promotions)
+        .where(
+          inArray(
+            promotions.businessId,
+            ownedBusinesses.map(({ id }) => id),
+          ),
+        )
+        .orderBy(desc(promotions.createdAt))
+        .limit(100)
     : [];
   const businessTeamMembers = ownedBusinesses.length
     ? await db
@@ -208,12 +232,17 @@ async function AuthenticatedHome() {
             endsAt: appointments.endsAt,
             status: appointments.status,
             notes: appointments.notes,
+            priceCrc: appointments.priceCrc,
+            discountCrc: appointments.discountCrc,
+            totalPriceCrc: appointments.totalPriceCrc,
+            promotionCode: promotions.code,
           })
           .from(appointments)
           .innerJoin(businesses, eq(appointments.businessId, businesses.id))
           .innerJoin(services, eq(appointments.serviceId, services.id))
           .innerJoin(staff, eq(appointments.staffId, staff.id))
           .innerJoin(user, eq(appointments.clientId, user.id))
+          .leftJoin(promotions, eq(appointments.promotionId, promotions.id))
           .where(
             or(
               ...(visibleBusinessIds.length
@@ -238,7 +267,7 @@ async function AuthenticatedHome() {
             clientName: user.name,
             clientEmail: user.email,
             completedAppointments: sql<number>`count(*) filter (where ${appointments.status} = 'completed')::int`,
-            lastAppointmentAt: sql<Date>`max(${appointments.startsAt})`,
+            lastAppointmentAt: sql<string>`max(${appointments.startsAt})::text`,
           })
           .from(appointments)
           .innerJoin(businesses, eq(appointments.businessId, businesses.id))
@@ -324,6 +353,9 @@ async function AuthenticatedHome() {
       startsAt: appointments.startsAt,
       endsAt: appointments.endsAt,
       status: appointments.status,
+      priceCrc: appointments.priceCrc,
+      discountCrc: appointments.discountCrc,
+      totalPriceCrc: appointments.totalPriceCrc,
     })
     .from(appointments)
     .innerJoin(businesses, eq(appointments.businessId, businesses.id))
@@ -692,6 +724,24 @@ async function AuthenticatedHome() {
             services={ownedServices.filter(
               (service) => service.businessId === business.id,
             )}
+          />
+        ))}
+
+        {ownedBusinesses.map((business) => (
+          <PromotionManager
+            key={business.id}
+            businessId={business.id}
+            promotions={businessPromotions
+              .filter((promotion) => promotion.businessId === business.id)
+              .map((promotion) => ({
+                id: promotion.id,
+                code: promotion.code,
+                discountType: promotion.discountType,
+                discountValue: promotion.discountValue,
+                startsOn: promotion.startsOn,
+                endsOn: promotion.endsOn,
+                active: promotion.active,
+              }))}
           />
         ))}
 

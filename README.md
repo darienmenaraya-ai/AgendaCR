@@ -105,6 +105,8 @@ Para sumar profesionales, envía una invitación desde la sección **Equipo** en
 
 Los clientes pueden reportar pagos manuales por SINPE Móvil con monto y referencia desde **Mis citas**. El negocio verifica o rechaza cada reporte desde la agenda; un rechazo requiere explicar el motivo. AgendaCR no recibe ni mueve dinero y permite registrar varios abonos por cita.
 
+Los negocios pueden crear códigos promocionales de porcentaje o monto fijo y definir fechas de vigencia. El cliente valida el código antes de enviar la reserva; el servidor lo vuelve a comprobar y guarda el precio original, el descuento y el total en la cita. Así, los cambios posteriores en el precio del servicio o en la promoción no alteran el historial. Los códigos no tienen límite de usos en esta versión.
+
 ## Decisiones importantes
 
 ### Arquitectura del flujo de reserva

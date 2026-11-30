@@ -22,6 +22,10 @@ export type OwnerAppointment = {
   startsAt: Date;
   endsAt: Date;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
+  priceCrc: number | null;
+  discountCrc: number | null;
+  totalPriceCrc: number | null;
+  promotionCode: string | null;
   notes: string | null;
   payments: BusinessPaymentRecord[];
 };
@@ -33,6 +37,12 @@ const statusLabels: Record<OwnerAppointment["status"], string> = {
   completed: "Completada",
   no_show: "No asistió",
 };
+
+const currency = new Intl.NumberFormat("es-CR", {
+  style: "currency",
+  currency: "CRC",
+  maximumFractionDigits: 0,
+});
 
 export function AppointmentManager({
   appointments,
@@ -236,6 +246,22 @@ function AppointmentCard({
           </span>
         </p>
       </div>
+      {appointment.totalPriceCrc !== null && (
+        <div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#52645d]">
+          {appointment.discountCrc ? (
+            <p>
+              Descuento
+              {appointment.promotionCode
+                ? ` · ${appointment.promotionCode}`
+                : ""}
+              : −{currency.format(appointment.discountCrc)}
+            </p>
+          ) : null}
+          <p className="font-semibold text-[#172b27]">
+            Total de la cita: {currency.format(appointment.totalPriceCrc)}
+          </p>
+        </div>
+      )}
       {appointment.showClientNoteEditor && (
         <PrivateClientNoteForm
           businessId={appointment.businessId}

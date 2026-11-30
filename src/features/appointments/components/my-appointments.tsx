@@ -21,6 +21,9 @@ type ClientAppointment = {
   startsAt: Date;
   endsAt: Date;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
+  priceCrc: number | null;
+  discountCrc: number | null;
+  totalPriceCrc: number | null;
   payments: PaymentRecord[];
   review: ClientReview | null;
 };
@@ -32,6 +35,12 @@ const labels: Record<ClientAppointment["status"], string> = {
   completed: "Completada",
   no_show: "No asististe",
 };
+
+const currency = new Intl.NumberFormat("es-CR", {
+  style: "currency",
+  currency: "CRC",
+  maximumFractionDigits: 0,
+});
 
 export function MyAppointments({
   appointments,
@@ -106,6 +115,26 @@ export function MyAppointments({
                     {labels[appointment.status]}
                   </span>
                 </div>
+                {appointment.totalPriceCrc !== null && (
+                  <div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#52645d]">
+                    {appointment.discountCrc ? (
+                      <>
+                        <p>
+                          Precio del servicio:{" "}
+                          {currency.format(appointment.priceCrc ?? 0)}
+                        </p>
+                        <p className="mt-1 text-[#1e5949]">
+                          Descuento aplicado: −
+                          {currency.format(appointment.discountCrc)}
+                        </p>
+                      </>
+                    ) : null}
+                    <p className="mt-1 font-semibold text-[#172b27]">
+                      Total de la cita:{" "}
+                      {currency.format(appointment.totalPriceCrc)}
+                    </p>
+                  </div>
+                )}
                 {canCancel ? (
                   <ClientCancelButton appointmentId={appointment.id} />
                 ) : appointment.status === "pending" ||

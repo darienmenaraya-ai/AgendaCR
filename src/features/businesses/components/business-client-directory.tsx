@@ -12,7 +12,7 @@ type BusinessClient = {
   clientName: string;
   clientEmail: string;
   completedAppointments: number;
-  lastAppointmentAt: Date;
+  lastAppointmentAt: string;
   privateNote: string | null;
 };
 
@@ -72,7 +72,13 @@ export function BusinessClientDirectory({
       <p aria-live="polite" className="mt-5 text-xs text-[#52645d]">
         {filteredClients.length}{" "}
         {filteredClients.length === 1 ? "cliente" : "clientes"}
-        {search.trim() ? " encontrados" : " registrados"}
+        {search.trim()
+          ? filteredClients.length === 1
+            ? " encontrado"
+            : " encontrados"
+          : filteredClients.length === 1
+            ? " registrado"
+            : " registrados"}
       </p>
       {clients.length === 200 && (
         <p className="mt-2 text-xs text-[#52645d]">
@@ -114,7 +120,7 @@ export function BusinessClientDirectory({
                   {new Intl.DateTimeFormat("es-CR", {
                     dateStyle: "medium",
                     timeZone: client.businessTimeZone,
-                  }).format(client.lastAppointmentAt)}
+                  }).format(new Date(client.lastAppointmentAt))}
                 </p>
                 <div className="mt-3 max-w-2xl">
                   <PrivateClientNoteForm

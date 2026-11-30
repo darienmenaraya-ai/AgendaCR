@@ -8,6 +8,7 @@ type BookingFixture = {
   businessId: string;
   slug: string;
   staffId: string;
+  promotionCode: string;
   date: string;
   clientEmail: string;
   clientName: string;
@@ -72,6 +73,17 @@ test("una persona puede registrarse, elegir un espacio y solicitar una cita", as
     page.getByRole("heading", { name: "Solicita una cita" }),
   ).toBeVisible();
 
+  await page
+    .getByLabel("Código promocional (opcional)")
+    .fill(fixture.promotionCode);
+  await page.getByRole("button", { name: "Aplicar código" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: `Código aplicado: ${fixture.promotionCode}` }),
+  ).toBeVisible();
+  await expect(page.getByText(/Ahorras .* Total de la cita:/)).toBeVisible();
+
   await page.setViewportSize({ width: 320, height: 740 });
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
@@ -94,13 +106,19 @@ test("una persona puede registrarse, elegir un espacio y solicitar una cita", as
   ).toBeVisible({ timeout: 15_000 });
 
   const appointments = await sql`
-    SELECT id, status
+    SELECT id, status, price_crc, discount_crc, total_price_crc, promotion_id
     FROM appointments
     WHERE business_id = ${fixture.businessId}
       AND client_id = (SELECT id FROM users WHERE email = ${fixture.clientEmail})
   `;
   expect(appointments).toHaveLength(1);
-  expect(appointments[0]?.status).toBe("pending");
+  expect(appointments[0]).toMatchObject({
+    status: "pending",
+    price_crc: 5000,
+    discount_crc: 1000,
+    total_price_crc: 4000,
+  });
+  expect(appointments[0]?.promotion_id).toBeTruthy();
 
   const [testClient] = await sql`
     SELECT id FROM users WHERE email = ${fixture.clientEmail}
@@ -140,8 +158,12 @@ test("una persona puede registrarse, elegir un espacio y solicitar una cita", as
   });
   await expect(appointmentDetails).toContainText("Cliente de prueba AgendaCR");
   const calendarTitle = page
-    .locator(".calendar-shell")
-    .getByRole("heading", { name: /nov 2026/i });
+    .getByRole("region", {
+      name: "Calendario de Negocio de prueba AgendaCR",
+    })
+    .getByRole("heading")
+    .nth(1);
+  await expect(calendarTitle).toBeVisible();
   const calendarTitleIsClipped = await calendarTitle.evaluate(
     (element) => element.scrollWidth > element.clientWidth,
   );
