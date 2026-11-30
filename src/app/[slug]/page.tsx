@@ -7,13 +7,20 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { BookingForm } from "@/features/appointments/components/booking-form";
 import { getLocalDateForInstant } from "@/features/availability/availability";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
+
+const bookingPrefillSchema = z.object({
+  serviceId: z.uuid().optional(),
+  preferredStaffId: z.uuid().optional(),
+});
 
 const getPublicBusiness = cache(async (slug: string) => {
   const { db } = await import("@/db");
@@ -76,17 +83,30 @@ export async function generateMetadata({
 
 export default function PublicBusinessPage({
   params,
+  searchParams,
 }: PublicBusinessPageProps) {
   return (
     <Suspense fallback={<PublicPageLoading />}>
-      <PublicBusinessContent params={params} />
+      <PublicBusinessContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
+async function PublicBusinessContent({
+  params,
+  searchParams,
+}: PublicBusinessPageProps) {
   await connection();
   const { slug } = await params;
+  const query = await searchParams;
+  const prefill = bookingPrefillSchema.safeParse({
+    serviceId:
+      typeof query?.serviceId === "string" ? query.serviceId : undefined,
+    preferredStaffId:
+      typeof query?.preferredStaffId === "string"
+        ? query.preferredStaffId
+        : undefined,
+  });
   const business = await getPublicBusiness(slug);
   if (!business) notFound();
 
@@ -345,7 +365,10 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
           </section>
         </div>
 
-        <section className="h-fit rounded-[24px] border border-[#e2eae4] bg-white p-5 shadow-[0_18px_60px_rgba(30,67,55,0.08)] sm:p-8">
+        <section
+          className="h-fit rounded-[24px] border border-[#e2eae4] bg-white p-5 shadow-[0_18px_60px_rgba(30,67,55,0.08)] sm:p-8"
+          id="booking"
+        >
           {isBusinessMember ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#34735e]">
@@ -399,6 +422,22 @@ async function PublicBusinessContent({ params }: PublicBusinessPageProps) {
                       timeZone={business.timezone}
                       today={today}
                       assistantConfigured={Boolean(process.env.AI_API_KEY)}
+                      initialServiceId={
+                        prefill.success &&
+                        publicServices.some(
+                          (service) => service.id === prefill.data.serviceId,
+                        )
+                          ? prefill.data.serviceId
+                          : undefined
+                      }
+                      preferredStaffId={
+                        prefill.success &&
+                        publicServices.some(
+                          (service) => service.id === prefill.data.serviceId,
+                        )
+                          ? prefill.data.preferredStaffId
+                          : undefined
+                      }
                     />
                   </div>
                 ) : (

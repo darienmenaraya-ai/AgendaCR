@@ -217,6 +217,10 @@ async function AuthenticatedHome() {
         .where(inArray(timeOff.staffId, businessStaffIds))
     : [];
   const visibleBusinessIds = ownedBusinesses.map(({ id }) => id);
+  const businessMemberIds = new Set([
+    ...visibleBusinessIds,
+    ...ownStaffMemberships.map(({ businessId }) => businessId),
+  ]);
   const ownStaffIds = ownStaffMemberships.map(({ id }) => id);
   const ownerAppointments =
     visibleBusinessIds.length || ownStaffIds.length
@@ -347,7 +351,9 @@ async function AuthenticatedHome() {
     .select({
       id: appointments.id,
       businessId: appointments.businessId,
+      businessSlug: businesses.slug,
       serviceId: appointments.serviceId,
+      staffId: appointments.staffId,
       businessName: businesses.name,
       timeZone: businesses.timezone,
       serviceName: services.name,
@@ -664,6 +670,7 @@ async function AuthenticatedHome() {
         <MyAppointments
           appointments={clientAppointments.map((appointment) => ({
             ...appointment,
+            canRebook: !businessMemberIds.has(appointment.businessId),
             payments: clientPayments.filter(
               (payment) => payment.appointmentId === appointment.id,
             ),

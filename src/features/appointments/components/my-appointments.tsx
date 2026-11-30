@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ClientCancelButton } from "@/features/appointments/components/client-cancel-button";
 import { ClientRescheduleForm } from "@/features/appointments/components/client-reschedule-form";
 import { ClientPaymentManager } from "@/features/payments/components/client-payment-manager";
@@ -13,12 +15,15 @@ type ClientReview = {
 type ClientAppointment = {
   id: string;
   businessId: string;
+  businessSlug: string;
   serviceId: string;
+  staffId: string;
   businessName: string;
   timeZone: string;
   cancellationWindowHours: number;
   serviceName: string;
   professionalName: string;
+  canRebook: boolean;
   startsAt: Date;
   endsAt: Date;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
@@ -164,6 +169,15 @@ export function MyAppointments({
                     {cancellationPolicyLabel}.
                   </p>
                 ) : null}
+                {appointment.status === "completed" &&
+                  appointment.canRebook && (
+                    <Link
+                      className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#1e5949] px-4 text-sm font-semibold text-white transition hover:bg-[#17483b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5949]"
+                      href={`/${appointment.businessSlug}?serviceId=${encodeURIComponent(appointment.serviceId)}&preferredStaffId=${encodeURIComponent(appointment.staffId)}#booking`}
+                    >
+                      Reservar otra vez
+                    </Link>
+                  )}
                 {appointment.status === "completed" &&
                   (appointment.review ? (
                     <div className="mt-4 rounded-xl border border-[#dce9df] bg-[#f7faf6] p-4">

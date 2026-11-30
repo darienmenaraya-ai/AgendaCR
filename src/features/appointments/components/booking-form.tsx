@@ -54,18 +54,30 @@ export function BookingForm({
   timeZone,
   today,
   assistantConfigured,
+  initialServiceId,
+  preferredStaffId: initialPreferredStaffId,
 }: {
   businessId: string;
   services: PublicService[];
   timeZone: string;
   today: string;
   assistantConfigured: boolean;
+  initialServiceId?: string;
+  preferredStaffId?: string;
 }) {
   const [state, action, isPending] = useActionState(
     createAppointmentAction,
     initialState,
   );
-  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+  const [serviceId, setServiceId] = useState(
+    initialServiceId &&
+      services.some((service) => service.id === initialServiceId)
+      ? initialServiceId
+      : (services[0]?.id ?? ""),
+  );
+  const [preferredStaffId, setPreferredStaffId] = useState(
+    initialPreferredStaffId ?? "",
+  );
   const [date, setDate] = useState(today);
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [selectedSlotKey, setSelectedSlotKey] = useState("");
@@ -117,6 +129,9 @@ export function BookingForm({
   const selectedSlot = slots.find(
     (slot) => `${slot.staffId}:${slot.startsAt}` === selectedSlotKey,
   );
+  const visibleSlots = preferredStaffId
+    ? slots.filter((slot) => slot.staffId === preferredStaffId)
+    : slots;
   const selectedService = services.find((service) => service.id === serviceId);
   const normalizedPromotionCode = promotionCode.trim().toUpperCase();
   const activePromotionQuote =
@@ -215,6 +230,7 @@ export function BookingForm({
             onChange={(event) => {
               setPromotionState(initialPromotionState);
               setSelectedSlotKey("");
+              setPreferredStaffId("");
               setAvailabilityError(null);
               setSlots([]);
               setIsLoadingSlots(true);
@@ -247,6 +263,25 @@ export function BookingForm({
             value={date}
           />
         </label>
+
+        {initialPreferredStaffId && (
+          <label className="block max-w-md space-y-2 text-sm font-medium">
+            <span>Profesional</span>
+            <select
+              className="auth-input"
+              onChange={(event) => {
+                setSelectedSlotKey("");
+                setPreferredStaffId(event.target.value);
+              }}
+              value={preferredStaffId}
+            >
+              <option value={initialPreferredStaffId}>
+                El mismo profesional de la cita anterior
+              </option>
+              <option value="">Cualquier profesional</option>
+            </select>
+          </label>
+        )}
 
         <BookingAssistant
           businessId={businessId}
@@ -318,20 +353,21 @@ export function BookingForm({
             <p className="mt-3 text-sm text-red-700" role="alert">
               {availabilityError}
             </p>
-          ) : slots.length === 0 ? (
+          ) : visibleSlots.length === 0 ? (
             <div>
               <p
                 aria-live="polite"
                 className="mt-3 text-sm text-[#52645d]"
                 role="status"
               >
-                No hay espacios disponibles para este día. Prueba con otra
-                fecha.
+                {slots.length > 0 && preferredStaffId
+                  ? "El profesional de tu cita anterior no tiene espacios ese día. Prueba con cualquier profesional o elige otra fecha."
+                  : "No hay espacios disponibles para este día. Prueba con otra fecha."}
               </p>
             </div>
           ) : (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {slots.map((slot) => {
+              {visibleSlots.map((slot) => {
                 const key = `${slot.staffId}:${slot.startsAt}`;
                 const isSelected = key === selectedSlotKey;
                 return (
