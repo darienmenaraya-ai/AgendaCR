@@ -1,3 +1,5 @@
+import "server-only";
+
 import { and, asc, eq, isNull, lt, ne, or } from "drizzle-orm";
 
 import { findAvailableSlotsForService } from "@/features/availability/queries";

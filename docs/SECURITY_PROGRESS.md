@@ -1,14 +1,15 @@
 # Progreso de seguridad: AgendaCR
 
 **Última actualización:** 2026-12-03 · **Rama:** `security/hardening`
-**Paso actual:** S1.2 — Secretos y exposición cliente
+**Paso actual:** S1.3 — Archivos y datos expuestos
 
-| Paso | Nombre                | Estado      | Gravedad hallada                                            | Evidencia                                                                                                 | Pendiente manual |
-| ---- | --------------------- | ----------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
-| S0.1 | Rama y línea base     | ✅ Completo | Crítica reportada por npm, aún sin identificar              | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`         | Ninguna          |
-| S0.2 | Progreso e inventario | ✅ Completo | Sin clasificación en este paso                              | [Inventario técnico](SECURITY_INVENTORY.md); rutas, acciones, tablas, variables y terceros inspeccionados | Ninguna          |
-| S0.3 | Modelo de amenazas    | ✅ Completo | No se clasifican amenazas como fallos sin revisar controles | [Modelo de amenazas](THREAT_MODEL.md)                                                                     | Ninguna          |
-| S1.1 | Variables de entorno  | ✅ Completo | Configuración sin validación central al iniciar             | `src/lib/env-schema.ts`, `src/lib/env.ts` y `src/instrumentation.ts`; 8 pruebas unitarias nuevas          | Ninguna          |
+| Paso | Nombre                     | Estado      | Gravedad hallada                                            | Evidencia                                                                                                   | Pendiente manual |
+| ---- | -------------------------- | ----------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------- |
+| S0.1 | Rama y línea base          | ✅ Completo | Crítica reportada por npm, aún sin identificar              | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`           | Ninguna          |
+| S0.2 | Progreso e inventario      | ✅ Completo | Sin clasificación en este paso                              | [Inventario técnico](SECURITY_INVENTORY.md); rutas, acciones, tablas, variables y terceros inspeccionados   | Ninguna          |
+| S0.3 | Modelo de amenazas         | ✅ Completo | No se clasifican amenazas como fallos sin revisar controles | [Modelo de amenazas](THREAT_MODEL.md)                                                                       | Ninguna          |
+| S1.1 | Variables de entorno       | ✅ Completo | Configuración sin validación central al iniciar             | `src/lib/env-schema.ts`, `src/lib/env.ts` y `src/instrumentation.ts`; 8 pruebas unitarias nuevas            | Ninguna          |
+| S1.2 | Claves fuera del navegador | ✅ Completo | Bajo: módulos de servidor sin marcador explícito; corregido | Marcadores `server-only` en módulos sensibles; sin `NEXT_PUBLIC_*`; invitaciones sin indexación ni referrer | Ninguna          |
 
 ## Hallazgos abiertos
 
@@ -18,7 +19,8 @@
 
 ## Riesgos aceptados
 
-Ninguno registrado todavía. Los límites de Resend sin dominio propio se documentarán como decisión de alcance, no como protección de seguridad.
+- El enlace de invitación contiene un token bearer porque el invitado lo necesita para continuar el flujo. La base guarda solo su hash, vence en siete días y aceptar requiere iniciar sesión con el correo invitado; la página no permite indexación y usa `no-referrer`.
+- Los límites de Resend sin dominio propio se documentarán como decisión de alcance, no como protección de seguridad.
 
 ## Requisitos para funciones futuras
 
