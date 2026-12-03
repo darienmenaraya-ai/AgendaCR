@@ -188,19 +188,19 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 
 ## Variables de entorno
 
-| Variable                | Requerida       | Descripción                                                                   |
-| ----------------------- | --------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Sí              | Cadena agrupada de Neon para la aplicación                                    |
-| `DATABASE_URL_UNPOOLED` | Sí              | Cadena directa de Neon para las migraciones de Drizzle                        |
-| `DATABASE_TEST_URL`     | Solo pruebas DB | Cadena de una rama Neon aislada para `npm run test:db`                        |
+| Variable                | Requerida             | Descripción                                                                             |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Sí                    | Cadena agrupada de Neon para la aplicación                                              |
+| `DATABASE_URL_UNPOOLED` | Sí                    | Cadena directa de Neon para las migraciones de Drizzle                                  |
+| `DATABASE_TEST_URL`     | Solo pruebas DB       | Cadena de una rama Neon aislada para `npm run test:db`                                  |
 | `DATABASE_DEMO_URL`     | Solo preparación demo | Conexión directa a un proyecto Neon vacío, usada por `db:migrate:demo` y `db:seed:demo` |
-| `BETTER_AUTH_SECRET`    | Sí              | Clave aleatoria de al menos 32 caracteres                                     |
-| `BETTER_AUTH_URL`       | Sí              | URL base de la aplicación; localmente `http://localhost:3000`                 |
-| `APP_TIMEZONE`          | No              | Zona horaria predeterminada, `America/Costa_Rica`                             |
-| `RESEND_API_KEY`        | No              | Clave de Resend para notificaciones de citas                                  |
-| `RESEND_FROM_EMAIL`     | No              | Remitente autorizado en Resend, por ejemplo `AgendaCR <citas@tu-dominio.com>` |
-| `CRON_SECRET`           | No              | Secreto aleatorio para autenticar el cron de recordatorios                    |
-| `AI_API_KEY`            | No              | Clave de API de OpenAI para el asistente de reservas                          |
-| `AI_MODEL`              | No              | Modelo de OpenAI; por defecto `gpt-4.1-mini`                                  |
+| `BETTER_AUTH_SECRET`    | Sí                    | Clave aleatoria de al menos 32 caracteres                                               |
+| `BETTER_AUTH_URL`       | Sí                    | URL base de la aplicación; localmente `http://localhost:3000`                           |
+| `APP_TIMEZONE`          | No                    | Zona horaria predeterminada, `America/Costa_Rica`                                       |
+| `RESEND_API_KEY`        | No                    | Clave de Resend para notificaciones de citas                                            |
+| `RESEND_FROM_EMAIL`     | No                    | Remitente autorizado en Resend, por ejemplo `AgendaCR <citas@tu-dominio.com>`           |
+| `CRON_SECRET`           | No                    | Secreto aleatorio para autenticar el cron de recordatorios                              |
+| `AI_API_KEY`            | No                    | Clave de API de OpenAI para el asistente de reservas                                    |
+| `AI_MODEL`              | No                    | Modelo de OpenAI; por defecto `gpt-4.1-mini`                                            |
 
 El asistente de reservas aparece en los perfiles públicos cuando la persona inició sesión y `AI_API_KEY` está configurada. Usa el servicio y la fecha elegidos para consultar disponibilidad, sugiere horarios confirmados por AgendaCR y nunca crea ni confirma citas. La solicitud final sigue pasando por el formulario y las validaciones habituales. Las consultas se limitan a 8 cada 10 minutos y 20 al día por cuenta, además de 60 cada 24 horas para todo el proyecto; cada respuesta se limita a 350 tokens. Para activarlo, crea una clave de API de OpenAI (la clave de Resend es solo para correos) y agrega `AI_API_KEY=...` a `.env.local`. Opcionalmente, configura `AI_MODEL`.
