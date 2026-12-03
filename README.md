@@ -79,6 +79,21 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
    Abre [http://localhost:3000](http://localhost:3000).
 
+## Base de demostración y datos ficticios
+
+La versión pública del portafolio debe usar una base Neon nueva y exclusiva. Crea un proyecto vacío para demo; no lo hagas como una rama que copie los datos de producción. En `.env.local`, pega la conexión directa (sin pooling) en `DATABASE_DEMO_URL`. Para correr la app localmente, usa en `DATABASE_URL` la conexión agrupada (pooling activado) del mismo proyecto demo. El comando de migración comprueba que el endpoint sea distinto de producción y pruebas, y guarda su registro en el esquema `drizzle_demo`.
+
+Aplica el esquema y carga el negocio de muestra:
+
+```bash
+npm run db:migrate:demo
+npm run db:seed:demo
+```
+
+El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea el negocio ficticio **Estudio Brisa Demo**, servicios con precios de ejemplo en colones, dos profesionales, horarios semanales, citas pasadas completadas, reseñas y una promoción. Los perfiles inventados usan direcciones `.invalid`, no tienen contraseñas ni pueden iniciar sesión. No se deben agregar teléfonos, nombres ni otros datos reales. El enlace público de ejemplo será `/agendacr-demo-estudio-brisa`.
+
+Para Vercel, configura `DATABASE_URL` con la conexión agrupada del proyecto demo y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción o pruebas. La aplicación pública permite recorrer el directorio y el perfil; las reservas siguen requiriendo una cuenta de cliente.
+
 ## Flujo disponible
 
 1. Crea una cuenta en `/registro`.
@@ -178,6 +193,7 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 | `DATABASE_URL`          | Sí              | Cadena agrupada de Neon para la aplicación                                    |
 | `DATABASE_URL_UNPOOLED` | Sí              | Cadena directa de Neon para las migraciones de Drizzle                        |
 | `DATABASE_TEST_URL`     | Solo pruebas DB | Cadena de una rama Neon aislada para `npm run test:db`                        |
+| `DATABASE_DEMO_URL`     | Solo preparación demo | Conexión directa a un proyecto Neon vacío, usada por `db:migrate:demo` y `db:seed:demo` |
 | `BETTER_AUTH_SECRET`    | Sí              | Clave aleatoria de al menos 32 caracteres                                     |
 | `BETTER_AUTH_URL`       | Sí              | URL base de la aplicación; localmente `http://localhost:3000`                 |
 | `APP_TIMEZONE`          | No              | Zona horaria predeterminada, `America/Costa_Rica`                             |
