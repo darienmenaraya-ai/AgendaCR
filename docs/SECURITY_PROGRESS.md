@@ -1,19 +1,19 @@
 # Progreso de seguridad: AgendaCR
 
 **Última actualización:** 2026-12-03 · **Rama:** `security/hardening`
-**Paso actual:** S1.1 — Variables de entorno
+**Paso actual:** S1.2 — Secretos y exposición cliente
 
-| Paso | Nombre                | Estado       | Gravedad hallada                                            | Evidencia                                                                                                 | Pendiente manual |
-| ---- | --------------------- | ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
-| S0.1 | Rama y línea base     | ✅ Completo  | Crítica reportada por npm, aún sin identificar              | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`         | Ninguna          |
-| S0.2 | Progreso e inventario | ✅ Completo  | Sin clasificación en este paso                              | [Inventario técnico](SECURITY_INVENTORY.md); rutas, acciones, tablas, variables y terceros inspeccionados | Ninguna          |
-| S0.3 | Modelo de amenazas    | ✅ Completo  | No se clasifican amenazas como fallos sin revisar controles | [Modelo de amenazas](THREAT_MODEL.md)                                                                     | Ninguna          |
-| S1.1 | Variables de entorno  | ⏳ Siguiente | —                                                           | —                                                                                                         | —                |
+| Paso | Nombre                | Estado      | Gravedad hallada                                            | Evidencia                                                                                                 | Pendiente manual |
+| ---- | --------------------- | ----------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
+| S0.1 | Rama y línea base     | ✅ Completo | Crítica reportada por npm, aún sin identificar              | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`         | Ninguna          |
+| S0.2 | Progreso e inventario | ✅ Completo | Sin clasificación en este paso                              | [Inventario técnico](SECURITY_INVENTORY.md); rutas, acciones, tablas, variables y terceros inspeccionados | Ninguna          |
+| S0.3 | Modelo de amenazas    | ✅ Completo | No se clasifican amenazas como fallos sin revisar controles | [Modelo de amenazas](THREAT_MODEL.md)                                                                     | Ninguna          |
+| S1.1 | Variables de entorno  | ✅ Completo | Configuración sin validación central al iniciar             | `src/lib/env-schema.ts`, `src/lib/env.ts` y `src/instrumentation.ts`; 8 pruebas unitarias nuevas          | Ninguna          |
 
 ## Hallazgos abiertos
 
 - npm informó una vulnerabilidad crítica durante `npm ci`. Falta ejecutar y analizar `npm audit` en S2.2; no se conoce aún el paquete afectado ni su alcance.
-- No se encontró un módulo central `src/lib/env.ts`. Las validaciones actuales de variables se revisarán en S1.1 antes de decidir si se necesita centralizarlas.
+- La validación central de variables está implementada en S1.1. Las integraciones de Resend, cron e IA permanecen opcionales; la configuración solo informa nombres de variables inválidas y no sus valores.
 - La revisión de seguridad del código no ha comenzado; no se consideran certificados los controles existentes solo por aparecer en el inventario.
 
 ## Riesgos aceptados
