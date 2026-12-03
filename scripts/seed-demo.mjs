@@ -20,7 +20,7 @@ if (
   )
 ) {
   throw new Error(
-    "La URL demo comparte endpoint con producción o pruebas. No se insertaron datos.",
+    "La URL demo comparte endpoint con producci\u00f3n o pruebas. No se insertaron datos.",
   );
 }
 
@@ -39,226 +39,371 @@ const schemaResult = await sql`
 
 if (!schemaResult[0]?.has_businesses || !schemaResult[0]?.has_demo_migrations) {
   throw new Error(
-    "La base demo todavía no tiene el esquema. Ejecuta npm run db:migrate:demo primero.",
+    "La base demo todav\u00eda no tiene el esquema. Ejecuta npm run db:migrate:demo primero.",
   );
 }
 
-const ids = {
-  owner: "d0000000-0000-4000-8000-000000000001",
-  staffOneUser: "d0000000-0000-4000-8000-000000000002",
-  staffTwoUser: "d0000000-0000-4000-8000-000000000003",
-  clients: [
-    "d0000000-0000-4000-8000-000000000010",
-    "d0000000-0000-4000-8000-000000000011",
-    "d0000000-0000-4000-8000-000000000012",
-    "d0000000-0000-4000-8000-000000000013",
-  ],
-  business: "d0000000-0000-4000-8000-000000000020",
-  staff: [
-    "d0000000-0000-4000-8000-000000000030",
-    "d0000000-0000-4000-8000-000000000031",
-  ],
-  services: [
-    "d0000000-0000-4000-8000-000000000040",
-    "d0000000-0000-4000-8000-000000000041",
-    "d0000000-0000-4000-8000-000000000042",
-  ],
-  promotion: "d0000000-0000-4000-8000-000000000050",
-};
+const demoId = (number) =>
+  `d0000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 
-const users = [
-  [ids.owner, "Cuenta de demostración", "owner@demo.agendacr.invalid"],
-  [ids.staffOneUser, "Valeria Solís", "valeria@demo.agendacr.invalid"],
-  [ids.staffTwoUser, "Mateo Rojas", "mateo@demo.agendacr.invalid"],
-  ...ids.clients.map((id, index) => [
-    id,
-    ["Andrea Mora", "Sofía Vega", "Daniel Castro", "Lucía Arias"][index],
-    `cliente${index + 1}@demo.agendacr.invalid`,
-  ]),
+const clients = [
+  { id: demoId(10), name: "Andrea Mora" },
+  { id: demoId(11), name: "Sof\u00eda Vega" },
+  { id: demoId(12), name: "Daniel Castro" },
+  { id: demoId(13), name: "Luc\u00eda Arias" },
 ];
 
-for (const [id, name, email] of users) {
-  await sql`
-    insert into users (id, name, email, email_verified)
-    values (${id}::uuid, ${name}, ${email}, false)
-    on conflict (id) do update set name = excluded.name, email = excluded.email
-  `;
-}
-
-await sql`
-  insert into businesses (id, owner_id, name, slug, timezone, phone, whatsapp)
-  values (
-    ${ids.business}::uuid,
-    ${ids.owner}::uuid,
-    'Estudio Brisa Demo',
-    'agendacr-demo-estudio-brisa',
-    'America/Costa_Rica',
-    null,
-    null
-  )
-  on conflict (id) do update set
-    name = excluded.name,
-    slug = excluded.slug,
-    timezone = excluded.timezone,
-    phone = null,
-    whatsapp = null
-`;
-
-const services = [
-  [ids.services[0], "Corte clásico", 30, 6500],
-  [ids.services[1], "Corte y barba", 60, 11000],
-  [ids.services[2], "Asesoría de estilo", 45, 8500],
+const businesses = [
+  {
+    id: demoId(20),
+    owner: { id: demoId(1), name: "Cuenta de demostraci\u00f3n" },
+    name: "Estudio Brisa Demo",
+    slug: "agendacr-demo-estudio-brisa",
+    staff: [
+      { id: demoId(30), user: { id: demoId(2), name: "Valeria Sol\u00eds" } },
+      { id: demoId(31), user: { id: demoId(3), name: "Mateo Rojas" } },
+    ],
+    services: [
+      { id: demoId(40), name: "Corte cl\u00e1sico", duration: 30, price: 6500 },
+      { id: demoId(41), name: "Corte y barba", duration: 60, price: 11000 },
+      {
+        id: demoId(42),
+        name: "Asesor\u00eda de estilo",
+        duration: 45,
+        price: 8500,
+      },
+    ],
+    hours: { start: "09:00", end: "17:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(50), code: "BRISA10" },
+    appointmentIdStart: 100,
+    appointmentCount: 8,
+  },
+  {
+    id: demoId(21),
+    owner: { id: demoId(4), name: "Cuenta demo de belleza" },
+    name: "Loto Est\u00e9tica Demo",
+    slug: "agendacr-demo-loto-estetica",
+    staff: [
+      { id: demoId(32), user: { id: demoId(5), name: "Camila Navarro" } },
+      { id: demoId(33), user: { id: demoId(6), name: "Diego Salas" } },
+    ],
+    services: [
+      { id: demoId(43), name: "Limpieza facial", duration: 60, price: 18000 },
+      {
+        id: demoId(44),
+        name: "Manicure cl\u00e1sico",
+        duration: 45,
+        price: 9000,
+      },
+      {
+        id: demoId(45),
+        name: "Masaje relajante",
+        duration: 60,
+        price: 22000,
+      },
+    ],
+    hours: { start: "08:00", end: "16:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(51), code: "LOTO10" },
+    appointmentIdStart: 110,
+    appointmentCount: 6,
+  },
+  {
+    id: demoId(22),
+    owner: { id: demoId(7), name: "Cuenta demo de bienestar" },
+    name: "Cl\u00ednica Sonrisa Demo",
+    slug: "agendacr-demo-clinica-sonrisa",
+    staff: [
+      { id: demoId(34), user: { id: demoId(8), name: "Elena Vargas" } },
+      { id: demoId(35), user: { id: demoId(9), name: "Tom\u00e1s Le\u00f3n" } },
+    ],
+    services: [
+      {
+        id: demoId(46),
+        name: "Valoraci\u00f3n general",
+        duration: 30,
+        price: 12000,
+      },
+      {
+        id: demoId(47),
+        name: "Limpieza dental",
+        duration: 45,
+        price: 24000,
+      },
+      {
+        id: demoId(48),
+        name: "Blanqueamiento dental",
+        duration: 60,
+        price: 55000,
+      },
+    ],
+    hours: { start: "08:00", end: "17:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(52), code: "SONRISA10" },
+    appointmentIdStart: 120,
+    appointmentCount: 6,
+  },
+  {
+    id: demoId(23),
+    owner: { id: demoId(14), name: "Cuenta demo deportiva" },
+    name: "Canchas Horizonte Demo",
+    slug: "agendacr-demo-canchas-horizonte",
+    staff: [
+      { id: demoId(36), user: { id: demoId(15), name: "Andr\u00e9s Solano" } },
+      { id: demoId(37), user: { id: demoId(16), name: "Gabriel Ruiz" } },
+    ],
+    services: [
+      {
+        id: demoId(49),
+        name: "Cancha de f\u00fatbol 5",
+        duration: 60,
+        price: 18000,
+      },
+      {
+        id: demoId(50),
+        name: "Cancha de f\u00fatbol 7",
+        duration: 90,
+        price: 32000,
+      },
+      {
+        id: demoId(51),
+        name: "Entrenamiento grupal",
+        duration: 60,
+        price: 25000,
+      },
+    ],
+    hours: { start: "07:00", end: "21:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(53), code: "HORIZONTE10" },
+    appointmentIdStart: 130,
+    appointmentCount: 6,
+  },
 ];
 
-for (const [id, name, duration, price] of services) {
+for (const business of businesses) {
+  const businessUsers = [
+    business.owner,
+    ...business.staff.map(({ user }) => user),
+  ];
+
+  for (const [index, client] of clients.entries()) {
+    businessUsers.push({
+      id: client.id,
+      name: client.name,
+      email: `cliente${index + 1}@demo.agendacr.invalid`,
+    });
+  }
+
+  for (const person of businessUsers) {
+    const email =
+      person.email ?? `${person.id.slice(-4)}@demo.agendacr.invalid`;
+
+    await sql`
+      insert into users (id, name, email, email_verified)
+      values (${person.id}::uuid, ${person.name}, ${email}, false)
+      on conflict (id) do update set name = excluded.name, email = excluded.email
+    `;
+  }
+
   await sql`
-    insert into services (id, business_id, name, duration_minutes, price_crc, active)
-    values (${id}::uuid, ${ids.business}::uuid, ${name}, ${duration}, ${price}, true)
+    insert into businesses (id, owner_id, name, slug, timezone, phone, whatsapp)
+    values (
+      ${business.id}::uuid,
+      ${business.owner.id}::uuid,
+      ${business.name},
+      ${business.slug},
+      'America/Costa_Rica',
+      null,
+      null
+    )
     on conflict (id) do update set
       name = excluded.name,
-      duration_minutes = excluded.duration_minutes,
-      price_crc = excluded.price_crc,
+      slug = excluded.slug,
+      timezone = excluded.timezone,
+      phone = null,
+      whatsapp = null
+  `;
+
+  for (const service of business.services) {
+    await sql`
+      insert into services (id, business_id, name, duration_minutes, price_crc, active)
+      values (
+        ${service.id}::uuid,
+        ${business.id}::uuid,
+        ${service.name},
+        ${service.duration},
+        ${service.price},
+        true
+      )
+      on conflict (id) do update set
+        name = excluded.name,
+        duration_minutes = excluded.duration_minutes,
+        price_crc = excluded.price_crc,
+        active = true
+    `;
+  }
+
+  for (const member of business.staff) {
+    await sql`
+      insert into staff (id, business_id, user_id, display_name, active)
+      values (
+        ${member.id}::uuid,
+        ${business.id}::uuid,
+        ${member.user.id}::uuid,
+        ${member.user.name},
+        true
+      )
+      on conflict (id) do update set
+        display_name = excluded.display_name,
+        active = true
+    `;
+
+    for (const service of business.services) {
+      await sql`
+        insert into staff_services (staff_id, service_id, business_id)
+        values (${member.id}::uuid, ${service.id}::uuid, ${business.id}::uuid)
+        on conflict (staff_id, service_id, business_id) do nothing
+      `;
+    }
+
+    for (const weekday of business.hours.weekdays) {
+      await sql`
+        insert into working_hours (staff_id, weekday, start_time, end_time)
+        values (
+          ${member.id}::uuid,
+          ${weekday},
+          ${business.hours.start},
+          ${business.hours.end}
+        )
+        on conflict (staff_id, weekday, start_time) do update
+        set end_time = excluded.end_time
+      `;
+    }
+  }
+
+  const appointments = [];
+  for (let index = 0; index < business.appointmentCount; index += 1) {
+    const startsAt = new Date();
+    startsAt.setUTCHours(16 + (index % 3), 0, 0, 0);
+    startsAt.setUTCDate(startsAt.getUTCDate() - (index + 1) * 2);
+    while (startsAt.getUTCDay() === 0) {
+      startsAt.setUTCDate(startsAt.getUTCDate() - 1);
+    }
+
+    const service = business.services[index % business.services.length];
+    const staffMember = business.staff[index % business.staff.length];
+    const endsAt = new Date(startsAt.getTime() + service.duration * 60_000);
+    const appointment = {
+      id: demoId(business.appointmentIdStart + index),
+      clientId: clients[index % clients.length].id,
+      staffId: staffMember.id,
+      serviceId: service.id,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      price: service.price,
+    };
+    appointments.push(appointment);
+
+    await sql`
+      insert into appointments (
+        id, business_id, staff_id, service_id, client_id, starts_at, ends_at,
+        price_crc, discount_crc, total_price_crc, status
+      ) values (
+        ${appointment.id}::uuid,
+        ${business.id}::uuid,
+        ${appointment.staffId}::uuid,
+        ${appointment.serviceId}::uuid,
+        ${appointment.clientId}::uuid,
+        ${appointment.startsAt}::timestamptz,
+        ${appointment.endsAt}::timestamptz,
+        ${appointment.price},
+        0,
+        ${appointment.price},
+        'completed'
+      )
+      on conflict (id) do update set
+        starts_at = excluded.starts_at,
+        ends_at = excluded.ends_at,
+        status = 'completed'
+    `;
+  }
+
+  const reviewComments = [
+    "Muy buena atenci\u00f3n y el resultado qued\u00f3 excelente.",
+    "El proceso fue puntual y el servicio, muy profesional.",
+    "Me ayudaron a elegir una opci\u00f3n que se adapta a m\u00ed.",
+    "Un espacio agradable; volver\u00eda sin dudarlo.",
+    "La reserva fue sencilla y me atendieron a la hora acordada.",
+    "Excelente experiencia de principio a fin.",
+  ];
+
+  for (let index = 0; index < appointments.length; index += 1) {
+    await sql`
+      insert into business_reviews (appointment_id, rating, comment)
+      values (
+        ${appointments[index].id}::uuid,
+        ${index === 2 ? 4 : 5},
+        ${reviewComments[index % reviewComments.length]}
+      )
+      on conflict (appointment_id) do update set
+        rating = excluded.rating,
+        comment = excluded.comment
+    `;
+  }
+
+  const costaRicaDateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Costa_Rica",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const datePart = (type) =>
+    costaRicaDateParts.find((part) => part.type === type)?.value ?? "";
+  const todayCostaRica = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+  const promotionStart = new Date(`${todayCostaRica}T12:00:00-06:00`);
+  const promotionEnd = new Date(promotionStart);
+  promotionEnd.setUTCDate(promotionEnd.getUTCDate() + 60);
+
+  await sql`
+    insert into promotions (
+      id, business_id, code, discount_type, discount_value,
+      starts_on, ends_on, active
+    ) values (
+      ${business.promotion.id}::uuid,
+      ${business.id}::uuid,
+      ${business.promotion.code},
+      'percentage',
+      10,
+      ${promotionStart.toISOString().slice(0, 10)},
+      ${promotionEnd.toISOString().slice(0, 10)},
+      true
+    )
+    on conflict (id) do update set
+      code = excluded.code,
+      discount_type = excluded.discount_type,
+      discount_value = excluded.discount_value,
+      starts_on = excluded.starts_on,
+      ends_on = excluded.ends_on,
       active = true
   `;
 }
 
-const staffRows = [
-  [ids.staff[0], ids.staffOneUser, "Valeria Solís"],
-  [ids.staff[1], ids.staffTwoUser, "Mateo Rojas"],
-];
-
-for (const [id, userId, displayName] of staffRows) {
-  await sql`
-    insert into staff (id, business_id, user_id, display_name, active)
-    values (${id}::uuid, ${ids.business}::uuid, ${userId}::uuid, ${displayName}, true)
-    on conflict (id) do update set display_name = excluded.display_name, active = true
-  `;
-}
-
-for (const staffId of ids.staff) {
-  for (const serviceId of ids.services) {
-    await sql`
-      insert into staff_services (staff_id, service_id, business_id)
-      values (${staffId}::uuid, ${serviceId}::uuid, ${ids.business}::uuid)
-      on conflict (staff_id, service_id, business_id) do nothing
-    `;
-  }
-
-  for (const weekday of [1, 2, 3, 4, 5, 6]) {
-    await sql`
-      insert into working_hours (staff_id, weekday, start_time, end_time)
-      values (${staffId}::uuid, ${weekday}, '09:00', '17:00')
-      on conflict (staff_id, weekday, start_time) do update set end_time = excluded.end_time
-    `;
-  }
-}
-
-const today = new Date();
-const appointments = [];
-for (let index = 0; index < 8; index += 1) {
-  const date = new Date(today);
-  date.setUTCDate(date.getUTCDate() - (index * 6 + 4));
-  date.setUTCHours(16 + (index % 3), 0, 0, 0);
-  const serviceIndex = index % services.length;
-  const duration = services[serviceIndex][2];
-  const endsAt = new Date(date.getTime() + duration * 60_000);
-  appointments.push({
-    id: `d0000000-0000-4000-8000-${String(100 + index).padStart(12, "0")}`,
-    clientId: ids.clients[index % ids.clients.length],
-    staffId: ids.staff[index % ids.staff.length],
-    serviceId: ids.services[serviceIndex],
-    startsAt: date.toISOString(),
-    endsAt: endsAt.toISOString(),
-    price: services[serviceIndex][3],
-  });
-}
-
-for (const appointment of appointments) {
-  await sql`
-    insert into appointments (
-      id, business_id, staff_id, service_id, client_id, starts_at, ends_at,
-      price_crc, discount_crc, total_price_crc, status
-    ) values (
-      ${appointment.id}::uuid, ${ids.business}::uuid, ${appointment.staffId}::uuid,
-      ${appointment.serviceId}::uuid, ${appointment.clientId}::uuid,
-      ${appointment.startsAt}::timestamptz, ${appointment.endsAt}::timestamptz,
-      ${appointment.price}, 0, ${appointment.price}, 'completed'
-    )
-    on conflict (id) do update set
-      starts_at = excluded.starts_at,
-      ends_at = excluded.ends_at,
-      status = 'completed'
-  `;
-}
-
-const comments = [
-  "Muy buena atención y el resultado quedó excelente.",
-  "El proceso fue puntual y el servicio, muy profesional.",
-  "Me ayudaron a elegir un estilo que se adapta a mí.",
-  "Un espacio agradable; volvería sin dudarlo.",
-  "La reserva fue sencilla y me atendieron a la hora acordada.",
-  "Excelente experiencia de principio a fin.",
-];
-
-for (let index = 0; index < 6; index += 1) {
-  await sql`
-    insert into business_reviews (appointment_id, rating, comment)
-    values (${appointments[index].id}::uuid, ${index === 2 ? 4 : 5}, ${comments[index]})
-    on conflict (appointment_id) do update set
-      rating = excluded.rating,
-      comment = excluded.comment
-  `;
-}
-
-const costaRicaDateParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Costa_Rica",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-}).formatToParts(new Date());
-const costaRicaDatePart = (type) =>
-  costaRicaDateParts.find((part) => part.type === type)?.value ?? "";
-const todayCostaRica = `${costaRicaDatePart("year")}-${costaRicaDatePart("month")}-${costaRicaDatePart("day")}`;
-const now = new Date(`${todayCostaRica}T12:00:00-06:00`);
-const endDate = new Date(now);
-endDate.setUTCDate(endDate.getUTCDate() + 60);
-await sql`
-  insert into promotions (
-    id, business_id, code, discount_type, discount_value,
-    starts_on, ends_on, active
-  ) values (
-    ${ids.promotion}::uuid, ${ids.business}::uuid, 'BRISA10',
-    'percentage', 10, ${now.toISOString().slice(0, 10)},
-    ${endDate.toISOString().slice(0, 10)}, true
-  )
-  on conflict (id) do update set
-    code = excluded.code,
-    discount_type = excluded.discount_type,
-    discount_value = excluded.discount_value,
-    starts_on = excluded.starts_on,
-    ends_on = excluded.ends_on,
-    active = true
-`;
-
 const counts = await sql`
   select
-    (select count(*)::int from businesses where id = ${ids.business}::uuid) as businesses,
-    (select count(*)::int from services where business_id = ${ids.business}::uuid) as services,
-    (select count(*)::int from staff where business_id = ${ids.business}::uuid) as staff,
-    (select count(*)::int from working_hours where staff_id in (${ids.staff[0]}::uuid, ${ids.staff[1]}::uuid)) as working_hours,
-    (select count(*)::int from appointments where business_id = ${ids.business}::uuid and status = 'completed') as completed_appointments,
-    (select count(*)::int from business_reviews r inner join appointments a on a.id = r.appointment_id where a.business_id = ${ids.business}::uuid) as reviews,
-    (select count(*)::int from promotions where id = ${ids.promotion}::uuid and active = true) as promotions
+    (select count(*)::int from businesses where slug like 'agendacr-demo-%') as businesses,
+    (select count(*)::int from services where business_id in (select id from businesses where slug like 'agendacr-demo-%')) as services,
+    (select count(*)::int from staff where business_id in (select id from businesses where slug like 'agendacr-demo-%')) as staff,
+    (select count(*)::int from working_hours where staff_id in (select id from staff where business_id in (select id from businesses where slug like 'agendacr-demo-%'))) as working_hours,
+    (select count(*)::int from appointments where business_id in (select id from businesses where slug like 'agendacr-demo-%') and status = 'completed') as completed_appointments,
+    (select count(*)::int from business_reviews r inner join appointments a on a.id = r.appointment_id where a.business_id in (select id from businesses where slug like 'agendacr-demo-%')) as reviews,
+    (select count(*)::int from promotions where business_id in (select id from businesses where slug like 'agendacr-demo-%') and active = true) as promotions
 `;
 
 const expectedCounts = {
-  businesses: 1,
-  services: 3,
-  staff: 2,
-  working_hours: 12,
-  completed_appointments: 8,
-  reviews: 6,
-  promotions: 1,
+  businesses: 4,
+  services: 12,
+  staff: 8,
+  working_hours: 48,
+  completed_appointments: 26,
+  reviews: 26,
+  promotions: 4,
 };
 
 for (const [table, expected] of Object.entries(expectedCounts)) {
@@ -269,12 +414,27 @@ for (const [table, expected] of Object.entries(expectedCounts)) {
   }
 }
 
+for (const business of businesses) {
+  const matchingBusiness = await sql`
+    select id from businesses
+    where id = ${business.id}::uuid
+      and slug = ${business.slug}
+      and name = ${business.name}
+  `;
+
+  if (matchingBusiness.length !== 1) {
+    throw new Error(
+      `No se verificÃ³ el nombre del negocio ${business.slug} en la base demo.`,
+    );
+  }
+}
+
 console.log(
-  "Datos ficticios listos en la base demo: Estudio Brisa Demo, servicios, equipo, horarios, historial con reseñas y promoción.",
+  "Datos ficticios listos en Neon Demo: Estudio Brisa, Loto Est\u00e9tica, Cl\u00ednica Sonrisa y Canchas Horizonte.",
 );
 console.log(
-  "Verificación: 1 negocio, 3 servicios, 2 profesionales, 12 bloques de horario, 8 citas pasadas y 6 reseñas.",
+  "Conteo confirmado: 4 negocios, 12 servicios, 8 profesionales, 48 bloques de horario, 26 citas pasadas, 26 opiniones y 4 promociones.",
 );
 console.log(
-  "Los perfiles de muestra no tienen cuentas de acceso ni contraseñas; no uses información real en esta base.",
+  "Todos los perfiles usan datos ficticios, direcciones .invalid y no tienen contrase\u00f1as ni cuentas de acceso.",
 );
