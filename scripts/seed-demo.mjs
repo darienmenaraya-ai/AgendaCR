@@ -77,6 +77,7 @@ const businesses = [
     promotion: { id: demoId(50), code: "BRISA10" },
     appointmentIdStart: 100,
     appointmentCount: 8,
+    reviewRatings: [5, 5, 5, 5, 5, 4],
   },
   {
     id: demoId(21),
@@ -106,6 +107,7 @@ const businesses = [
     promotion: { id: demoId(51), code: "LOTO10" },
     appointmentIdStart: 110,
     appointmentCount: 6,
+    reviewRatings: [5, 5, 4, 4],
   },
   {
     id: demoId(22),
@@ -140,6 +142,7 @@ const businesses = [
     promotion: { id: demoId(52), code: "SONRISA10" },
     appointmentIdStart: 120,
     appointmentCount: 6,
+    reviewRatings: [5, 5, 4, 4, 4, 4],
   },
   {
     id: demoId(23),
@@ -174,8 +177,118 @@ const businesses = [
     promotion: { id: demoId(53), code: "HORIZONTE10" },
     appointmentIdStart: 130,
     appointmentCount: 6,
+    reviewRatings: [5, 4, 4, 4, 4],
+  },
+  {
+    id: demoId(24),
+    owner: { id: demoId(17), name: "Cuenta demo de ciclismo" },
+    name: "Ruta Verde Taller Demo",
+    slug: "agendacr-demo-ruta-verde",
+    staff: [
+      { id: demoId(38), user: { id: demoId(18), name: "Alex Mendez" } },
+      { id: demoId(39), user: { id: demoId(19), name: "Paula Jimenez" } },
+    ],
+    services: [
+      {
+        id: demoId(52),
+        name: "Ajuste general de bicicleta",
+        duration: 60,
+        price: 12000,
+      },
+      { id: demoId(53), name: "Cambio de llanta", duration: 30, price: 6000 },
+      {
+        id: demoId(54),
+        name: "Mantenimiento completo",
+        duration: 90,
+        price: 24000,
+      },
+    ],
+    hours: { start: "08:00", end: "17:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(70), code: "RUTAVERDE10" },
+    appointmentIdStart: 140,
+    appointmentCount: 6,
+    reviewRatings: [5, 5, 5],
+  },
+  {
+    id: demoId(25),
+    owner: { id: demoId(20), name: "Cuenta demo de yoga" },
+    name: "Amanecer Yoga Demo",
+    slug: "agendacr-demo-amanecer-yoga",
+    staff: [
+      { id: demoId(40), user: { id: demoId(21), name: "Teresa Leon" } },
+      { id: demoId(41), user: { id: demoId(22), name: "Luis Campos" } },
+    ],
+    services: [
+      {
+        id: demoId(55),
+        name: "Clase privada de yoga",
+        duration: 60,
+        price: 15000,
+      },
+      {
+        id: demoId(56),
+        name: "Clase grupal de yoga",
+        duration: 60,
+        price: 6000,
+      },
+      {
+        id: demoId(57),
+        name: "Sesion de movilidad",
+        duration: 45,
+        price: 12000,
+      },
+    ],
+    hours: { start: "07:00", end: "18:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(71), code: "AMANECER10" },
+    appointmentIdStart: 150,
+    appointmentCount: 6,
+    reviewRatings: [5, 5, 5, 5, 4, 4],
+  },
+  {
+    id: demoId(26),
+    owner: { id: demoId(23), name: "Cuenta demo de mascotas" },
+    name: "Patitas Veterinaria Demo",
+    slug: "agendacr-demo-patitas-veterinaria",
+    staff: [
+      { id: demoId(42), user: { id: demoId(24), name: "Valentina Cruz" } },
+      { id: demoId(43), user: { id: demoId(25), name: "Marco Salas" } },
+    ],
+    services: [
+      {
+        id: demoId(58),
+        name: "Consulta veterinaria general",
+        duration: 30,
+        price: 18000,
+      },
+      {
+        id: demoId(59),
+        name: "Vacunacion de rutina",
+        duration: 30,
+        price: 9000,
+      },
+      {
+        id: demoId(60),
+        name: "Control de mascota",
+        duration: 30,
+        price: 12000,
+      },
+    ],
+    hours: { start: "08:00", end: "17:00", weekdays: [1, 2, 3, 4, 5, 6] },
+    promotion: { id: demoId(72), code: "PATITAS10" },
+    appointmentIdStart: 160,
+    appointmentCount: 6,
+    reviewRatings: [4, 4],
   },
 ];
+
+for (const business of businesses) {
+  if (
+    business.reviewRatings.length > 8 ||
+    business.reviewRatings.length > business.appointmentCount
+  ) {
+    throw new Error(`Invalid demo review count for ${business.slug}.`);
+  }
+}
 
 for (const business of businesses) {
   const businessUsers = [
@@ -334,17 +447,28 @@ for (const business of businesses) {
     "Excelente experiencia de principio a fin.",
   ];
 
-  for (let index = 0; index < appointments.length; index += 1) {
+  for (let index = 0; index < business.reviewRatings.length; index += 1) {
     await sql`
       insert into business_reviews (appointment_id, rating, comment)
       values (
         ${appointments[index].id}::uuid,
-        ${index === 2 ? 4 : 5},
+        ${business.reviewRatings[index]},
         ${reviewComments[index % reviewComments.length]}
       )
       on conflict (appointment_id) do update set
         rating = excluded.rating,
         comment = excluded.comment
+    `;
+  }
+
+  for (
+    let index = business.reviewRatings.length;
+    index < appointments.length;
+    index += 1
+  ) {
+    await sql`
+      delete from business_reviews
+      where appointment_id = ${appointments[index].id}::uuid
     `;
   }
 
@@ -397,13 +521,13 @@ const counts = await sql`
 `;
 
 const expectedCounts = {
-  businesses: 4,
-  services: 12,
-  staff: 8,
-  working_hours: 48,
-  completed_appointments: 26,
-  reviews: 26,
-  promotions: 4,
+  businesses: 7,
+  services: 21,
+  staff: 14,
+  working_hours: 84,
+  completed_appointments: 44,
+  reviews: 32,
+  promotions: 7,
 };
 
 for (const [table, expected] of Object.entries(expectedCounts)) {
@@ -423,17 +547,42 @@ for (const business of businesses) {
   `;
 
   if (matchingBusiness.length !== 1) {
+    throw new Error(`Could not verify demo business ${business.slug}.`);
+  }
+
+  if (business.reviewRatings.length > 8) {
+    throw new Error(`Too many demo reviews configured for ${business.slug}.`);
+  }
+
+  const reviewSummary = await sql`
+    select count(*)::int as count, avg(rating)::float8 as average
+    from business_reviews
+    where appointment_id in (
+      select id from appointments
+      where business_id = ${business.id}::uuid
+        and id >= ${demoId(business.appointmentIdStart)}::uuid
+        and id < ${demoId(business.appointmentIdStart + business.appointmentCount)}::uuid
+    )
+  `;
+  const expectedAverage =
+    business.reviewRatings.reduce((sum, rating) => sum + rating, 0) /
+    business.reviewRatings.length;
+
+  if (
+    Number(reviewSummary[0]?.count) !== business.reviewRatings.length ||
+    Math.abs(Number(reviewSummary[0]?.average) - expectedAverage) > 0.001
+  ) {
     throw new Error(
-      `No se verificÃ³ el nombre del negocio ${business.slug} en la base demo.`,
+      `Could not verify review count or rating for ${business.slug}.`,
     );
   }
 }
 
 console.log(
-  "Datos ficticios listos en Neon Demo: Estudio Brisa, Loto Est\u00e9tica, Cl\u00ednica Sonrisa y Canchas Horizonte.",
+  "Fictional data is ready in Neon Demo: 7 businesses across different service categories.",
 );
 console.log(
-  "Conteo confirmado: 4 negocios, 12 servicios, 8 profesionales, 48 bloques de horario, 26 citas pasadas, 26 opiniones y 4 promociones.",
+  "Verified counts: 7 businesses, 21 services, 14 professionals, 84 working-hour blocks, 44 completed appointments, 32 reviews (2-6 per business; maximum allowed: 8) and 7 promotions.",
 );
 console.log(
   "Todos los perfiles usan datos ficticios, direcciones .invalid y no tienen contrase\u00f1as ni cuentas de acceso.",

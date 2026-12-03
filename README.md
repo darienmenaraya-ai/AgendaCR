@@ -90,7 +90,7 @@ npm run db:migrate:demo
 npm run db:seed:demo
 ```
 
-El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea cuatro negocios ficticios de distintos rubros (**Estudio Brisa**, **Loto Estética**, **Clínica Sonrisa** y **Canchas Horizonte**), con servicios y precios de ejemplo en colones, profesionales, horarios, citas pasadas completadas, reseñas y promociones. Los perfiles inventados usan direcciones `.invalid`, no tienen contraseñas ni pueden iniciar sesión. No se agregan teléfonos ni información personal real. Sus enlaces públicos son `/agendacr-demo-estudio-brisa`, `/agendacr-demo-loto-estetica`, `/agendacr-demo-clinica-sonrisa` y `/agendacr-demo-canchas-horizonte`.
+El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea siete negocios ficticios: Estudio Brisa, Loto Estética, Clínica Sonrisa, Canchas Horizonte, Ruta Verde Taller, Amanecer Yoga y Patitas Veterinaria. Cada uno incluye servicios con precios de ejemplo, profesionales, horarios, citas pasadas, reseñas en cantidades y calificaciones variadas (máximo ocho por negocio) y una promoción. Sus enlaces son `/agendacr-demo-estudio-brisa`, `/agendacr-demo-loto-estetica`, `/agendacr-demo-clinica-sonrisa`, `/agendacr-demo-canchas-horizonte`, `/agendacr-demo-ruta-verde`, `/agendacr-demo-amanecer-yoga` y `/agendacr-demo-patitas-veterinaria`. Los perfiles usan direcciones `.invalid`, no tienen contraseñas ni cuentas de acceso y no contienen datos reales.
 
 Para Vercel, configura `DATABASE_URL` con la conexión agrupada del proyecto demo y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción o pruebas. La aplicación pública permite recorrer el directorio y el perfil; las reservas siguen requiriendo una cuenta de cliente.
 
