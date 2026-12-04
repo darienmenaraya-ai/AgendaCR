@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -84,7 +85,7 @@ export async function reportPaymentAction(
       success: "Pago reportado. El negocio revisará la referencia SINPE.",
     };
   } catch (error) {
-    console.error("No se pudo reportar el pago SINPE.", error);
+    logServerError("No se pudo reportar el pago SINPE.", error);
     return {
       error: "No pudimos reportar el pago. Inténtalo de nuevo.",
       success: null,
@@ -171,7 +172,7 @@ export async function reviewPaymentAction(
           : "Pago rechazado; el cliente podrá ver el motivo.",
     };
   } catch (error) {
-    console.error("No se pudo revisar el pago SINPE.", error);
+    logServerError("No se pudo revisar el pago SINPE.", error);
     return {
       error: "No pudimos revisar el pago. Inténtalo de nuevo.",
       success: null,

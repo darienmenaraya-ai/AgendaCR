@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -86,7 +87,7 @@ export async function createBusinessReviewAction(
         success: null,
       };
     }
-    console.error("No se pudo guardar la reseña.", error);
+    logServerError("No se pudo guardar la reseña.", error);
     return {
       error: "No pudimos guardar tu reseña. Inténtalo de nuevo.",
       success: null,

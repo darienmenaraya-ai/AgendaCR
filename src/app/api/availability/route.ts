@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { connection } from "next/server";
 import { z } from "zod";
 
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
       );
     }
   } catch (error) {
-    console.error("No se pudo comprobar el límite de disponibilidad.", error);
+    logServerError("No se pudo comprobar el límite de disponibilidad.", error);
     return Response.json(
       { error: "No podemos consultar horarios en este momento." },
       { status: 503 },
@@ -88,7 +89,7 @@ export async function GET(request: Request) {
       })),
     });
   } catch (error) {
-    console.error("No se pudo calcular la disponibilidad.", error);
+    logServerError("No se pudo calcular la disponibilidad.", error);
     return Response.json(
       { error: "No pudimos consultar los horarios disponibles." },
       { status: 500 },

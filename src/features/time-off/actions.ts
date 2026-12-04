@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -179,7 +180,7 @@ export async function createTimeOffAction(
         success: null,
       };
     }
-    console.error("No se pudo guardar la ausencia.", error);
+    logServerError("No se pudo guardar la ausencia.", error);
     return {
       error: "No pudimos guardar la ausencia. Inténtalo de nuevo.",
       success: null,
@@ -276,7 +277,7 @@ export async function deleteTimeOffAction(
     revalidatePath("/inicio");
     return { error: null, success: "Ausencia eliminada." };
   } catch (error) {
-    console.error("No se pudo eliminar la ausencia.", error);
+    logServerError("No se pudo eliminar la ausencia.", error);
     return {
       error: "No pudimos eliminar la ausencia. Inténtalo de nuevo.",
       success: null,

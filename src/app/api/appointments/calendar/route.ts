@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
         windowSeconds: 60,
       });
     } catch (error) {
-      console.error("No se pudo comprobar el lÃ­mite del calendario.", error);
+      logServerError("No se pudo comprobar el lÃ­mite del calendario.", error);
       return Response.json(
         { error: "No podemos cargar el calendario en este momento." },
         { status: 503 },
@@ -149,7 +150,7 @@ export async function GET(request: Request) {
       })),
     );
   } catch (error) {
-    console.error("No se pudo consultar el calendario de citas.", error);
+    logServerError("No se pudo consultar el calendario de citas.", error);
     return Response.json(
       { error: "No pudimos cargar las citas del calendario." },
       { status: 500 },

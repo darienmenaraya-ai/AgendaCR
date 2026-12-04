@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -140,7 +141,7 @@ export async function saveWeeklyScheduleAction(
     revalidatePath("/inicio");
     return { error: null, success: "Horarios guardados correctamente." };
   } catch (error) {
-    console.error("No se pudieron guardar los horarios.", error);
+    logServerError("No se pudieron guardar los horarios.", error);
     return {
       error: "No pudimos guardar los horarios. Inténtalo de nuevo.",
       success: null,

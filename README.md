@@ -190,8 +190,8 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 
 | Variable                | Requerida             | Descripción                                                                             |
 | ----------------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Sí                    | Cadena agrupada de Neon para la aplicación                                              |
-| `DATABASE_URL_UNPOOLED` | Sí                    | Cadena directa de Neon para las migraciones de Drizzle                                  |
+| `DATABASE_URL`          | Sí                    | Cadena agrupada de Neon usando el rol limitado `agendacr_runtime` para la aplicación    |
+| `DATABASE_URL_UNPOOLED` | Sí                    | Cadena directa de Neon usando `neondb_owner`, solo para migraciones de Drizzle          |
 | `DATABASE_TEST_URL`     | Solo pruebas DB       | Cadena de una rama Neon aislada para `npm run test:db`                                  |
 | `DATABASE_DEMO_URL`     | Solo preparación demo | Conexión directa a un proyecto Neon vacío, usada por `db:migrate:demo` y `db:seed:demo` |
 | `BETTER_AUTH_SECRET`    | Sí                    | Clave aleatoria de al menos 32 caracteres                                               |

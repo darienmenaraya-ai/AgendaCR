@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -280,7 +281,7 @@ export async function createAppointmentAction(
       };
     }
 
-    console.error("No se pudo crear la cita.", error);
+    logServerError("No se pudo crear la cita.", error);
     return {
       error: "No pudimos enviar la solicitud. Inténtalo de nuevo.",
       success: null,
@@ -410,7 +411,10 @@ export async function updateAppointmentStatusAction(
           }
         }
       } catch (error) {
-        console.error("No se pudo preparar la notificación de la cita.", error);
+        logServerError(
+          "No se pudo preparar la notificación de la cita.",
+          error,
+        );
       }
     }
 
@@ -420,7 +424,7 @@ export async function updateAppointmentStatusAction(
       success: appointmentStatusMessage(parsed.data.status),
     };
   } catch (error) {
-    console.error("No se pudo actualizar el estado de la cita.", error);
+    logServerError("No se pudo actualizar el estado de la cita.", error);
     return {
       error: "No pudimos actualizar la cita. Inténtalo de nuevo.",
       success: null,
@@ -547,7 +551,7 @@ export async function cancelMyAppointmentAction(
         });
       }
     } catch (error) {
-      console.error(
+      logServerError(
         "No se pudo preparar la notificación de cancelación.",
         error,
       );
@@ -556,7 +560,7 @@ export async function cancelMyAppointmentAction(
     revalidatePath("/inicio");
     return { error: null, success: "Tu cita fue cancelada." };
   } catch (error) {
-    console.error("No se pudo cancelar la cita del cliente.", error);
+    logServerError("No se pudo cancelar la cita del cliente.", error);
     return {
       error: "No pudimos cancelar la cita. Inténtalo de nuevo.",
       success: null,
@@ -727,7 +731,7 @@ export async function rescheduleMyAppointmentAction(
         success: null,
       };
     }
-    console.error("No se pudo reprogramar la cita.", error);
+    logServerError("No se pudo reprogramar la cita.", error);
     return {
       error: "No pudimos reprogramar la cita. Inténtalo de nuevo.",
       success: null,

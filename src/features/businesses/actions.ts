@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
@@ -87,7 +88,7 @@ export async function createBusinessAction(
       }),
     ]);
   } catch (error) {
-    console.error("No se pudo crear el negocio.", error);
+    logServerError("No se pudo crear el negocio.", error);
     return {
       error:
         "No pudimos guardar tu negocio. Inténtalo de nuevo en unos minutos.",
@@ -155,7 +156,7 @@ export async function updateBusinessAction(
     revalidatePath(`/${updated[0].slug}`);
     return { error: null, success: "Datos del negocio actualizados." };
   } catch (error) {
-    console.error("No se pudieron actualizar los datos del negocio.", error);
+    logServerError("No se pudieron actualizar los datos del negocio.", error);
     return {
       error: "No pudimos guardar los cambios. Inténtalo de nuevo.",
       success: null,
@@ -255,7 +256,7 @@ export async function toggleBusinessFavoriteAction(
     revalidatePath("/favoritos");
     return { error: null, isFavorite: parsed.data.intent === "add" };
   } catch (error) {
-    console.error("No se pudo actualizar el negocio favorito.", error);
+    logServerError("No se pudo actualizar el negocio favorito.", error);
     return {
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
       isFavorite: previousState.isFavorite,

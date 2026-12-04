@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -153,7 +154,7 @@ export async function joinWaitlistAction(
           : "Listo. El negocio verá tu solicitud; los avisos automáticos estarán disponibles al configurar el correo.",
     };
   } catch (error) {
-    console.error("No se pudo agregar a la lista de espera.", error);
+    logServerError("No se pudo agregar a la lista de espera.", error);
     return {
       error: "No pudimos guardar tu solicitud. Inténtalo de nuevo.",
       success: null,
@@ -200,7 +201,7 @@ export async function cancelWaitlistEntryAction(
     revalidatePath("/inicio");
     return { error: null, success: "Te quitamos de la lista de espera." };
   } catch (error) {
-    console.error("No se pudo cancelar la solicitud de espera.", error);
+    logServerError("No se pudo cancelar la solicitud de espera.", error);
     return {
       error: "No pudimos quitar la solicitud. Inténtalo de nuevo.",
       success: null,

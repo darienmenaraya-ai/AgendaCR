@@ -180,5 +180,34 @@ describe("restricción PostgreSQL contra citas simultáneas", () => {
     if (rejectedConflicts[0]?.status === "rejected") {
       expect(rejectedConflicts[0].reason).toMatchObject({ code: "23P01" });
     }
+
+    await sql`
+      UPDATE appointments
+      SET status = 'confirmed'
+      WHERE id = ${appointmentIds[3]}
+    `;
+    await sql`
+      UPDATE appointments
+      SET status = 'completed'
+      WHERE id = ${appointmentIds[3]}
+    `;
+    const invalidTransition = await Promise.allSettled([
+      sql`
+        UPDATE appointments
+        SET status = 'pending'
+        WHERE id = ${appointmentIds[3]}
+      `,
+    ]);
+    expect(invalidTransition[0]?.status).toBe("rejected");
+    if (invalidTransition[0]?.status === "rejected") {
+      expect(invalidTransition[0].reason).toMatchObject({
+        code: "23514",
+        constraint: "appointments_status_transition",
+      });
+    }
+    const retainedStatus = await sql`
+      SELECT status FROM appointments WHERE id = ${appointmentIds[3]}
+    `;
+    expect(retainedStatus[0]?.status).toBe("completed");
   });
 });

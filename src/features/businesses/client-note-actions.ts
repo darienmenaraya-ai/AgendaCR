@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -134,7 +135,7 @@ export async function updateBusinessClientNoteAction(
     revalidatePath("/inicio");
     return { error: null, success: "Nota privada guardada." };
   } catch (error) {
-    console.error("No se pudo actualizar la nota privada.", error);
+    logServerError("No se pudo actualizar la nota privada.", error);
     return {
       error: "No pudimos guardar la nota. Inténtalo de nuevo.",
       success: null,

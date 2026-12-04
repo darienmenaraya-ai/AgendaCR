@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { headers } from "next/headers";
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
       );
     }
   } catch (error) {
-    console.error("No se pudo comprobar el límite del asistente.", error);
+    logServerError("No se pudo comprobar el límite del asistente.", error);
     return Response.json(
       { error: "El asistente no está disponible en este momento." },
       { status: 503 },
@@ -196,7 +197,7 @@ export async function POST(request: Request) {
 
     return Response.json({ answer: result.text });
   } catch (error) {
-    console.error("Falló la respuesta del asistente de reservas.", error);
+    logServerError("Falló la respuesta del asistente de reservas.", error);
     return Response.json(
       {
         error: getAssistantErrorMessage(error),

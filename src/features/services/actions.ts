@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -148,7 +149,7 @@ export async function saveServiceAction(
     revalidatePath("/inicio");
     return { error: null, success: "Servicio guardado correctamente." };
   } catch (error) {
-    console.error("No se pudo guardar el servicio.", error);
+    logServerError("No se pudo guardar el servicio.", error);
     return {
       error: "No pudimos guardar el servicio. Inténtalo de nuevo.",
       success: null,
@@ -205,7 +206,7 @@ export async function setServiceActiveAction(
         : "Servicio desactivado.",
     };
   } catch (error) {
-    console.error("No se pudo actualizar el estado del servicio.", error);
+    logServerError("No se pudo actualizar el estado del servicio.", error);
     return {
       error: "No pudimos actualizar el servicio. Inténtalo de nuevo.",
       success: null,

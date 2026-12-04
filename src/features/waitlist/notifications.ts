@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import "server-only";
 
 import { and, asc, eq, isNull, lt, ne, or } from "drizzle-orm";
@@ -17,7 +18,7 @@ export async function notifyWaitlistForReleasedSlot({
   try {
     await tryNotifyWaitlistForReleasedSlot({ appointmentId, releasedStartsAt });
   } catch (error) {
-    console.error("No se pudo notificar a la lista de espera.", error);
+    logServerError("No se pudo notificar a la lista de espera.", error);
   }
 }
 

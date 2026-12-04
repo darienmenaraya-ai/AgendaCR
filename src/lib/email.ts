@@ -1,3 +1,4 @@
+import { logServerError } from "./safe-error-log";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -307,7 +308,7 @@ async function sendSafely(
   try {
     return await sendTransactionalEmail(message);
   } catch (error) {
-    console.error(
+    logServerError(
       "No se pudo enviar una notificación de cita por correo.",
       error,
     );

@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { and, eq, gte, lt } from "drizzle-orm";
 
 import { sendAppointmentReminderNotification } from "@/lib/email";
@@ -75,7 +76,10 @@ export async function GET(request: Request) {
 
     return Response.json({ remindersProcessed: appointmentsToRemind.length });
   } catch (error) {
-    console.error("No se pudieron procesar los recordatorios de citas.", error);
+    logServerError(
+      "No se pudieron procesar los recordatorios de citas.",
+      error,
+    );
     return Response.json(
       { error: "No pudimos procesar los recordatorios." },
       { status: 500 },
