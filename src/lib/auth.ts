@@ -9,7 +9,12 @@ import { db } from "@/db";
 import { account, rateLimit, session, user, verification } from "@/db/schema";
 import { sendEmailVerificationNotification } from "@/lib/email";
 import { enforceSessionRevocationOnPasswordChange } from "@/lib/auth-security";
-import { consumeAuthRateLimit } from "@/lib/rate-limit";
+import {
+  checkRateLimit,
+  createAuthRateLimitError,
+  consumeAuthRateLimit,
+  getAuthAccountRateLimit,
+} from "@/lib/rate-limit";
 
 const secret = process.env.BETTER_AUTH_SECRET;
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -43,6 +48,20 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      const accountLimit = getAuthAccountRateLimit(context.path, context.body);
+
+      if (accountLimit) {
+        const result = await checkRateLimit({
+          scope: accountLimit.scope,
+          identifier: accountLimit.email,
+          maximum: accountLimit.maximum,
+          windowSeconds: accountLimit.windowSeconds,
+        });
+        if (!result.allowed) {
+          throw createAuthRateLimitError(result.retryAfterSeconds);
+        }
+      }
+
       if (context.path !== "/change-password") return;
 
       return {
@@ -86,10 +105,17 @@ export const auth = betterAuth({
     database: {
       generateId: "uuid",
     },
+    ipAddress: {
+      // Vercel overwrites this system header with the actual client IP.
+      ipAddressHeaders: process.env.VERCEL
+        ? ["x-vercel-forwarded-for"]
+        : ["x-forwarded-for"],
+    },
   },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: emailVerificationEnabled,
+    autoSignIn: false,
     minPasswordLength: 15,
     maxPasswordLength: 128,
   },

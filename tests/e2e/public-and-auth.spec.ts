@@ -73,7 +73,7 @@ test("las páginas públicas y de acceso no desbordan el ancho de pantalla", asy
   }
 });
 
-test("muestra instrucciones de verificación después del registro", async ({
+test("muestra una respuesta genérica después del registro", async ({
   page,
 }) => {
   await page.route("**/api/auth/sign-up/email", (route) =>
@@ -97,14 +97,14 @@ test("muestra instrucciones de verificación después del registro", async ({
   await page.goto("/registro");
   await page.getByLabel("Nombre completo").fill("Cliente de prueba");
   await page.getByLabel("Correo electrónico").fill("verification@example.com");
-  await page.getByLabel("Contraseña").fill("ClaveSegura123");
+  await page.getByLabel("Contraseña").fill("ClaveSegura12345");
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Revisa tu correo" }),
+    page.getByRole("heading", { name: "Solicitud procesada" }),
   ).toBeVisible();
   await expect(page.getByRole("status")).toContainText(
-    "El enlace vence en una hora.",
+    "Si se creó una cuenta, ya puedes iniciar sesión con esos datos.",
   );
   await expect(
     page.getByRole("link", { name: "Ir a iniciar sesión" }),
@@ -127,7 +127,7 @@ test("explica el enlace nuevo al iniciar sesión con correo sin verificar", asyn
 
   await page.goto("/iniciar-sesion");
   await page.getByLabel("Correo electrónico").fill("verification@example.com");
-  await page.getByLabel("Contraseña").fill("ClaveSegura123");
+  await page.getByLabel("Contraseña").fill("ClaveSegura12345");
   await page.getByRole("button", { name: "Entrar a mi cuenta" }).click();
 
   await expect(page.locator("form p[role='alert']")).toContainText(

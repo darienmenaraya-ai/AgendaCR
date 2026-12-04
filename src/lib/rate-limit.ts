@@ -1,5 +1,6 @@
 import "server-only";
 
+import { APIError } from "better-auth/api";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 
@@ -9,6 +10,73 @@ export type RateLimitResult = {
   allowed: boolean;
   retryAfterSeconds: number;
 };
+
+export type AuthAccountRateLimit = {
+  email: string;
+  maximum: number;
+  scope: string;
+  windowSeconds: number;
+};
+
+const AUTH_ACCOUNT_LIMITS: Record<
+  string,
+  { maximum: number; windowSeconds: number }
+> = {
+  "/sign-in/email": { maximum: 10, windowSeconds: 15 * 60 },
+  "/sign-up/email": { maximum: 5, windowSeconds: 60 * 60 },
+};
+
+/** Return a normalized account bucket for supported Better Auth endpoints. */
+export function getAuthAccountRateLimit(
+  path: string,
+  body: unknown,
+): AuthAccountRateLimit | null {
+  const rule = AUTH_ACCOUNT_LIMITS[path];
+  if (
+    !rule ||
+    typeof body !== "object" ||
+    body === null ||
+    Array.isArray(body)
+  ) {
+    return null;
+  }
+
+  const email = "email" in body ? body.email : null;
+  if (
+    typeof email !== "string" ||
+    email.length > 320 ||
+    email.trim().length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    email: email.trim().toLowerCase(),
+    maximum: rule.maximum,
+    scope: `auth-account:${path}`,
+    windowSeconds: rule.windowSeconds,
+  };
+}
+
+/** HMAC identifiers so account emails and client addresses are not stored raw. */
+export function createRateLimitKey(
+  secret: string,
+  scope: string,
+  identifier: string,
+): string {
+  return createHmac("sha256", secret)
+    .update(`${scope}:${identifier}`)
+    .digest("hex");
+}
+
+export function createAuthRateLimitError(retryAfterSeconds: number): APIError {
+  const retryAfter = Math.max(1, Math.ceil(retryAfterSeconds));
+  return new APIError(
+    "TOO_MANY_REQUESTS",
+    { message: "Demasiadas solicitudes. Inténtalo de nuevo más tarde." },
+    { "X-Retry-After": String(retryAfter) },
+  );
+}
 
 export function evaluateRateLimit({
   count,
@@ -59,9 +127,7 @@ export async function checkRateLimit({
     throw new Error("No se pudo inicializar el límite de solicitudes.");
   }
 
-  const key = createHmac("sha256", secret)
-    .update(`${scope}:${identifier}`)
-    .digest("hex");
+  const key = createRateLimitKey(secret, scope, identifier);
   const now = Date.now();
   const cutoff = now - windowSeconds * 1_000;
 

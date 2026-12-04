@@ -17,7 +17,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const isSignUp = mode === "sign-up";
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [verificationPending, setVerificationPending] = useState(false);
+  const [registrationProcessed, setRegistrationProcessed] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,7 +86,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       }
 
       if (isSignUp && result.data?.token === null) {
-        setVerificationPending(true);
+        setRegistrationProcessed(true);
         return;
       }
 
@@ -161,23 +161,19 @@ export function AuthForm({ mode }: AuthFormProps) {
                 : "Ingresa para continuar con tu agenda."}
             </p>
 
-            {verificationPending && (
+            {registrationProcessed && (
               <div
                 aria-live="polite"
                 className="mt-8 rounded-2xl border border-[#dce8df] bg-[#f7f9f6] p-5"
                 role="status"
               >
                 <h3 className="font-semibold text-[#172b27]">
-                  Revisa tu correo
+                  Solicitud procesada
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#52645d]">
-                  Si podemos usar esa dirección, enviaremos un enlace para
-                  verificarla. Revisa también la carpeta de spam. El enlace
-                  vence en una hora.
-                </p>
-                <p className="mt-3 text-sm leading-6 text-[#52645d]">
-                  Al confirmar el correo, tu cuenta iniciará sesión y podrás
-                  continuar.
+                  Si se creó una cuenta, ya puedes iniciar sesión con esos
+                  datos. Si el correo requiere verificación, revisa tu bandeja y
+                  spam. Si ya tenías una cuenta, usa tu contraseña anterior.
                 </p>
                 <Link
                   className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1e5949] px-5 text-sm font-semibold text-white transition hover:bg-[#17483b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5949]"
@@ -187,8 +183,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 </Link>
               </div>
             )}
-
-            {!verificationPending && (
+            {!registrationProcessed && (
               <form
                 className="mt-8 space-y-5"
                 onSubmit={handleSubmit}
@@ -258,7 +253,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               </form>
             )}
 
-            {!verificationPending && (
+            {!registrationProcessed && (
               <p className="mt-7 text-center text-sm text-[#52645d]">
                 {isSignUp ? "¿Ya tienes cuenta?" : "¿Primera vez en AgendaCR?"}{" "}
                 <Link
