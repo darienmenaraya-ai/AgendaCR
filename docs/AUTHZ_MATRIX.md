@@ -2,7 +2,7 @@
 
 **Revisado:** 2026-12-04 · **Rama:** `security/hardening`
 
-Este inventario describe los controles encontrados en el servidor. La presencia de un control no implica que ya se haya probado sistemáticamente contra IDOR; eso corresponde a S4.2–S4.5.
+Este inventario describe los controles encontrados en el servidor. Las pruebas de S4.2–S4.5 cubren escenarios representativos de autorización e IDOR; no implican que cada acción haya sido probada exhaustivamente.
 
 ## Páginas y segmentos de ruta
 
@@ -19,7 +19,7 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 
 | Ruta y método                         | Acceso esperado                                           | Comprobación observada                                                                                                                                                             |
 | ------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/{...all}` GET/POST         | Según endpoint Better Auth                                | Better Auth atiende las rutas; config de autenticación en `src/lib/auth.ts`. Requiere pruebas de rechazo por endpoint en S4.5.                                                     |
+| `/api/auth/{...all}` GET/POST         | Según endpoint Better Auth                                | Better Auth atiende las rutas; configuración de autenticación en `src/lib/auth.ts`. Esta matriz no afirma cobertura exhaustiva de cada endpoint del proveedor.                     |
 | `/api/availability` GET               | Público, limitado                                         | Zod para UUID/fecha, límite por IP y consulta de disponibilidad del negocio/servicio solicitado. Devuelve espacios y nombres profesionales como datos del perfil público.          |
 | `/api/appointments/calendar` GET      | Propietario del negocio o profesional de su propia agenda | Requiere sesión. Propietario debe ser `ownerId` del negocio; profesional debe tener membresía activa que coincida con `staffId`, `businessId` y `userId`. Rango acotado a 62 días. |
 | `/api/assistant` POST                 | Usuario autenticado, limitado                             | Requiere sesión; límites por usuario y globales; tamaño de cuerpo y esquema Zod. Solo consulta negocio, servicio y disponibilidad públicos, no crea reservas.                      |
@@ -31,7 +31,7 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 - Si no se envía `staffId`, comprueba que el usuario sea propietario del negocio y consulta solo las citas de ese negocio. Si se envía `staffId`, exige una membresía activa que coincida con el profesional, negocio y usuario autenticado; la consulta limita los resultados a esa agenda.
 - El calendario aplica un límite de 120 consultas por minuto por usuario y limita la respuesta a 5.000 eventos. No encontré un camino para consultar citas de otro negocio o la agenda de otro profesional.
 - `/api/cron/appointment-reminders` exige el encabezado Bearer derivado de `CRON_SECRET`; la comparación del secreto usa `timingSafeEqual` y rechaza solicitudes si el secreto no está configurado.
-- No encontré rutas de administración global ni un rol de administrador en este producto. La cobertura automatizada de respuestas de autorización y manipulación de IDs de estas rutas queda para S4.5.
+- No encontré rutas de administración global ni un rol de administrador en este producto.
 
 ## Server Actions
 
@@ -59,26 +59,33 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 
 ## Consultas servidor usadas por páginas
 
-| Consulta                                                     | Acceso y aislamiento                                                                                                                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dashboard/queries.ts:getBusinessDashboardMetrics`           | Recibe el `ownerId` obtenido de la sesión en `/inicio`; la consulta une citas con negocios y filtra por `businesses.ownerId`. No confía en una lista de IDs elegidos por quien llama. |
-| `availability/queries.ts:findAvailableSlotsForService`       | Consulta pública usada por directorio, perfil y API; comprueba negocio y servicio, y devuelve disponibilidad necesaria para reservar. No entrega citas de clientes.                   |
-| Consultas de `/inicio`, `/favoritos`, `/negocios`, `/{slug}` | Las páginas filtran por usuario/negocio o seleccionan únicamente información pública. El detalle de aislamiento de consultas se probará en S4.2–S4.5.                                 |
+| Consulta                                                     | Acceso y aislamiento                                                                                                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboard/queries.ts:getBusinessDashboardMetrics`           | Recibe el `ownerId` obtenido de la sesión en `/inicio`; la consulta une citas con negocios y filtra por `businesses.ownerId`. No confía en una lista de IDs elegidos por quien llama.     |
+| `availability/queries.ts:findAvailableSlotsForService`       | Consulta pública usada por directorio, perfil y API; comprueba negocio y servicio, y devuelve disponibilidad necesaria para reservar. No entrega citas de clientes.                       |
+| Consultas de `/inicio`, `/favoritos`, `/negocios`, `/{slug}` | Las páginas filtran por usuario/negocio o seleccionan únicamente información pública. La prueba de métricas y la cobertura representativa de IDs ajenos están registradas en S4.3 y S4.5. |
 
 ## Hallazgos para los siguientes pasos
 
 1. **Defensa en profundidad futura:** valorar una capa centralizada de acceso a datos, sin retirar los filtros por recurso de cada consulta.
-2. **S4.3/S4.5:** agregar pruebas de aislamiento entre clientes, profesionales y negocios, incluyendo alteración de IDs.
-3. **Reserva propia:** S4.2 añadió una comprobación de servidor en `createAppointmentAction` para rechazar propietarios y profesionales activos antes de consultar disponibilidad o crear la cita. La regla de decisión cuenta con pruebas unitarias; la cobertura de autorización integral continúa en S4.5.
+2. **S5.1:** revisar validaciones de entradas y el rechazo de campos inesperados en formularios, acciones y rutas.
+3. **Cobertura futura:** ampliar las pruebas de autorización a otras acciones si cambian o se agregan mutaciones sensibles; la cobertura de este paso es representativa, no exhaustiva.
 
 ## Límites de esta revisión
 
-Este mapa es una inspección estática de las comprobaciones actuales; no demuestra todavía todos los rechazos HTTP/Server Action mediante pruebas. Tampoco certifica la política interna de cada endpoint de Better Auth; esos endpoints requieren cobertura específica en S4.5.
+Este mapa combina inspección estática con pruebas de integración representativas. No demuestra todos los rechazos HTTP/Server Action y no certifica la política interna de cada endpoint de Better Auth.
 
 ## Revisión S4.3: aislamiento de identificadores
 
 - Las acciones de cliente limitan citas y pagos al `session.user.id`; reprogramación y cancelación también exigen que la cita siga activa y dentro de la política del negocio.
 - Las acciones de propietario ligan cada cambio con un negocio propio. Servicios y promociones se consultan dentro del mismo negocio; horarios y ausencias validan negocio, profesional y membresía activa.
 - La disponibilidad es pública por diseño, pero devuelve horarios, no citas ni datos personales. Las rutas y relaciones usan UUID aleatorios.
-- No encontré un camino directo de IDOR en las acciones revisadas. La cobertura automatizada integral contra IDs ajenos queda pendiente para S4.5; la prueba de S4.2 solo cubre la regla de reserva propia.
+- No encontré un camino directo de IDOR en las acciones revisadas. S4.5 agregó pruebas de integración de rutas y mutaciones críticas, sin pretender cubrir cada Server Action.
 - Corrección S4.3: `getBusinessDashboardMetrics` recibe `ownerId` y limita los resultados con una unión a negocios que coincidan con ese propietario. La prueba de integración usa dos propietarios y confirma que cada uno solo obtiene las métricas de su negocio.
+
+## Revisión S4.5: pruebas de autorización e IDOR
+
+- `tests/integration/calendar-authorization.test.ts` ejercita la API real del calendario y las Server Actions contra Neon de pruebas, con autenticación simulada y registros de dos negocios.
+- La cobertura confirma que un usuario sin sesión recibe 401; un cliente sin vínculo y un propietario ajeno reciben 404; un profesional solo ve su agenda activa; y los IDs de otro negocio o profesional no devuelven sus citas.
+- También intenta cancelar una cita de otra persona y cambiar el estado de una cita de otro negocio. Ambas acciones se rechazan y la prueba comprueba que PostgreSQL conserva el estado `confirmed`.
+- Estas son pruebas representativas de rutas y mutaciones críticas. No constituyen una prueba exhaustiva de todas las Server Actions ni de cada endpoint gestionado por Better Auth.
