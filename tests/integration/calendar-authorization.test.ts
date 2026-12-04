@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { relations } from "../../src/db/schema";
-import { sameNeonEndpoint } from "../../src/lib/neon-endpoint";
+import { sameNeonEndpoint } from "../../scripts/neon-endpoint.mjs";
 
 function getTestDatabaseUrl(): string {
   const testUrl = process.env.DATABASE_TEST_URL;

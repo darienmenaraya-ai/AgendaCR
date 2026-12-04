@@ -1,6 +1,6 @@
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
-import { sameNeonEndpoint } from "./src/lib/neon-endpoint";
+import { sameNeonEndpoint } from "./scripts/neon-endpoint.mjs";
 
 config({ path: ".env.local" });
 

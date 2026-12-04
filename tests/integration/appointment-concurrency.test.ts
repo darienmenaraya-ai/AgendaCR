@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { neon } from "@neondatabase/serverless";
 import { afterAll, describe, expect, it } from "vitest";
-import { sameNeonEndpoint } from "../../src/lib/neon-endpoint";
+import { sameNeonEndpoint } from "../../scripts/neon-endpoint.mjs";
 
 function getTestDatabaseUrl(): string {
   const testUrl = process.env.DATABASE_TEST_URL;

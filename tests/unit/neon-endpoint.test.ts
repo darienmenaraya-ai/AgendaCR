@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sameNeonEndpoint } from "../../src/lib/neon-endpoint";
+import { sameNeonEndpoint } from "../../scripts/neon-endpoint.mjs";
 
 describe("aislamiento de ramas Neon", () => {
   it("reconoce la conexión agrupada y directa de la misma rama", () => {
