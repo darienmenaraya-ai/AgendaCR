@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { authClient } from "@/lib/auth-client";
 import { signInSchema, signUpSchema } from "@/lib/auth-validation";
+import { getSafeCallbackURL } from "@/lib/safe-callback-url";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -24,7 +25,10 @@ export function AuthForm({ mode }: AuthFormProps) {
     setErrorMessage(null);
 
     const formData = new FormData(event.currentTarget);
-    const callbackURL = getSafeCallbackURL();
+    const callbackURL = getSafeCallbackURL(
+      new URLSearchParams(window.location.search),
+      window.location.origin,
+    );
     setIsPending(true);
 
     try {
@@ -260,7 +264,10 @@ export function AuthForm({ mode }: AuthFormProps) {
                   className="font-semibold text-[#1e5949] hover:underline"
                   href={isSignUp ? "/iniciar-sesion" : "/registro"}
                   onClick={(event) => {
-                    const returnTo = getSafeCallbackURL();
+                    const returnTo = getSafeCallbackURL(
+                      new URLSearchParams(window.location.search),
+                      window.location.origin,
+                    );
                     if (returnTo !== "/inicio") {
                       event.preventDefault();
                       const nextPath = isSignUp
@@ -285,26 +292,4 @@ export function AuthForm({ mode }: AuthFormProps) {
       </div>
     </main>
   );
-}
-
-function getSafeCallbackURL(): string {
-  const candidate = new URLSearchParams(window.location.search).get(
-    "callbackURL",
-  );
-  if (
-    !candidate ||
-    !candidate.startsWith("/") ||
-    candidate.startsWith("//") ||
-    candidate.includes("\\")
-  ) {
-    return "/inicio";
-  }
-
-  try {
-    const url = new URL(candidate, window.location.origin);
-    if (url.origin !== window.location.origin) return "/inicio";
-    return `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return "/inicio";
-  }
 }

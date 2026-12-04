@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { BookingForm } from "@/features/appointments/components/booking-form";
 import { getLocalDateForInstant } from "@/features/availability/availability";
+import { getWhatsAppUrl } from "@/lib/business-links";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
@@ -167,13 +168,7 @@ async function PublicBusinessContent({
   const isBusinessMember =
     session?.user.id === business.ownerId || Boolean(staffMembership);
   const today = getLocalDateForInstant(new Date(), business.timezone);
-  const whatsappDigits = business.whatsapp?.replace(/\D/g, "") ?? "";
-  const whatsappNumber =
-    whatsappDigits.length === 8
-      ? `506${whatsappDigits}`
-      : whatsappDigits.length === 11 && whatsappDigits.startsWith("506")
-        ? whatsappDigits
-        : null;
+  const whatsappUrl = getWhatsAppUrl(business.whatsapp);
 
   if (!today) {
     return (
@@ -266,10 +261,10 @@ async function PublicBusinessContent({
               Teléfono: {business.phone}
             </p>
           )}
-          {whatsappNumber && (
+          {whatsappUrl && (
             <a
               className="mt-2 inline-flex text-sm font-semibold text-[#34735e] hover:underline"
-              href={`https://wa.me/${whatsappNumber}`}
+              href={whatsappUrl}
               rel="noreferrer"
               target="_blank"
             >
