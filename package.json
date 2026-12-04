@@ -25,7 +25,6 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.123",
-    "@ai-sdk/react": "^4.0.186",
     "@better-auth/drizzle-adapter": "^1.7.27",
     "@fullcalendar/react": "^7.1.5",
     "@neondatabase/serverless": "^1.2.1",
