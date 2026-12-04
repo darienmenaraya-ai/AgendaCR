@@ -1,7 +1,7 @@
 # Progreso de seguridad: AgendaCR
 
-**Última actualización:** 2026-12-03 · **Rama:** `security/hardening`
-**Paso actual:** S3.4 — Cookies de sesión
+**Última actualización:** 2026-12-04 · **Rama:** `security/hardening`
+**Paso actual:** S3.5 — Verificación de correo y recuperación de contraseña
 
 | Paso | Nombre                                 | Estado      | Gravedad hallada                                                                            | Evidencia                                                                                                                                                                                                         | Pendiente manual                                                                      |
 | ---- | -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@
 | S3.1 | Configuración general de autenticación | ✅ Completo | El endpoint de cambio de contraseña no revocaba otras sesiones por defecto; corregido       | Origen fijo explícito; sesiones con expiración de 7 días y renovación diaria; hook fuerza revocación; 3 pruebas unitarias nuevas                                                                                  | Confirmar secreto diferente por entorno antes del despliegue                          |
 | S3.2 | Contraseñas                            | ✅ Completo | Registro aceptaba 8 caracteres y no revisaba contraseñas filtradas; corregido               | Scrypt predeterminado de Better Auth; alta/cambio requiere 15–128 caracteres; login conserva compatibilidad; HIBP en producción; 3 pruebas nuevas                                                                 | Verificar conectividad de HIBP en el smoke test de producción                         |
 | S3.3 | Fuerza bruta y enumeración             | ✅ Completo | Registro distinguía los correos ya existentes y el control de autenticación era solo por IP | Límites por cuenta con HMAC (10 accesos/15 min; 5 registros/hora), se mantienen límites por IP, alta responde igual ante correo nuevo/existente, cálculo de contraseña ficticio de Better Auth y 4 pruebas nuevas | Al desplegar, comprobar el encabezado IP confiable de Vercel; recuperación va en S3.5 |
+| S3.4 | Cookies de sesión                      | ✅ Completo | No se encontraron atributos inseguros en la respuesta local comprobada                      | Respuesta real: `HttpOnly`, `SameSite=Lax`, `Path=/`, host-only (sin `Domain`) y duración de 7 días; `Secure` no aplica a localhost HTTP, Better Auth lo activa con HTTPS                                         | En el primer despliegue HTTPS, comprobar que la respuesta incluye `Secure`            |
 
 ## Hallazgos abiertos
 
@@ -47,6 +48,8 @@
 - Si se agrega 2FA para propietarios, evaluar recuperación de cuenta y protección de los factores antes de implementarla.
 
 ## Acciones manuales pendientes del desarrollador
+
+- S3.4: en el primer despliegue HTTPS, confirmar que la cookie incluye el atributo `Secure`; no compartir su valor.
 
 - S3.3: no hay acción manual ahora. Al desplegar en Vercel, confirmar que `VERCEL` está activo y que Better Auth recibe `x-vercel-forwarded-for` como IP del cliente.
 
