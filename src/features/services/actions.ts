@@ -9,6 +9,7 @@ import {
   serviceFormSchema,
   serviceStatusSchema,
 } from "@/features/services/schemas";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type ServiceActionState = {
   error: string | null;
@@ -41,9 +42,7 @@ export async function saveServiceAction(
   _previousState: ServiceActionState,
   formData: FormData,
 ): Promise<ServiceActionState> {
-  const parsed = serviceFormSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = serviceFormSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {
@@ -161,9 +160,7 @@ export async function setServiceActiveAction(
   _previousState: ServiceActionState,
   formData: FormData,
 ): Promise<ServiceActionState> {
-  const parsed = serviceStatusSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = serviceStatusSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const promotionFormSchema = z
-  .object({
+  .strictObject({
     businessId: z.uuid(),
     code: z
       .string()
@@ -47,12 +47,12 @@ export const promotionFormSchema = z
     }
   });
 
-export const updatePromotionStatusSchema = z.object({
+export const updatePromotionStatusSchema = z.strictObject({
   promotionId: z.uuid(),
   active: z.enum(["true", "false"]).transform((value) => value === "true"),
 });
 
-export const validatePromotionSchema = z.object({
+export const validatePromotionSchema = z.strictObject({
   businessId: z.uuid(),
   serviceId: z.uuid(),
   code: z

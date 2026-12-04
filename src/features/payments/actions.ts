@@ -8,6 +8,7 @@ import {
   reviewPaymentSchema,
 } from "@/features/payments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type PaymentActionState = {
   error: string | null;
@@ -18,9 +19,7 @@ export async function reportPaymentAction(
   _previousState: PaymentActionState,
   formData: FormData,
 ): Promise<PaymentActionState> {
-  const parsed = reportPaymentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = reportPaymentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa los datos del pago.",
@@ -97,9 +96,7 @@ export async function reviewPaymentAction(
   _previousState: PaymentActionState,
   formData: FormData,
 ): Promise<PaymentActionState> {
-  const parsed = reviewPaymentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = reviewPaymentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa la revisión del pago.",

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const serviceFormSchema = z.object({
+export const serviceFormSchema = z.strictObject({
   businessId: z.uuid("El negocio indicado no es válido."),
   serviceId: z.union([z.uuid(), z.literal("")]).optional(),
   name: z
@@ -20,7 +20,7 @@ export const serviceFormSchema = z.object({
     .max(10_000_000, "El precio supera el máximo permitido."),
 });
 
-export const serviceStatusSchema = z.object({
+export const serviceStatusSchema = z.strictObject({
   businessId: z.uuid(),
   serviceId: z.uuid(),
   active: z.enum(["true", "false"]).transform((value) => value === "true"),

@@ -14,6 +14,7 @@ import {
 } from "@/features/staff/schemas";
 import { sendStaffInvitationNotification } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type InvitationActionState = {
   error: string | null;
@@ -30,9 +31,7 @@ export async function updateStaffServiceAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = updateStaffServiceSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updateStaffServiceSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos actualizar el servicio.", success: null };
   }
@@ -117,9 +116,7 @@ export async function createStaffInvitationAction(
   _previousState: InvitationActionState,
   formData: FormData,
 ): Promise<InvitationActionState> {
-  const parsed = createStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa el correo ingresado.",
@@ -256,9 +253,7 @@ export async function revokeStaffInvitationAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = revokeStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = revokeStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos revocar esta invitación.", success: null };
   }
@@ -316,9 +311,7 @@ export async function acceptStaffInvitationAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = acceptStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = acceptStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "El enlace de invitación no es válido.", success: null };
   }

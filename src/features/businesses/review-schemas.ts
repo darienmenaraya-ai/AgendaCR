@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const createBusinessReviewSchema = z.object({
+export const createBusinessReviewSchema = z.strictObject({
   appointmentId: z.uuid(),
   rating: z.coerce.number().int().min(1).max(5),
   comment: z

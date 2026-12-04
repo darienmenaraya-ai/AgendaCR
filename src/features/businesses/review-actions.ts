@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { createBusinessReviewSchema } from "@/features/businesses/review-schemas";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type BusinessReviewActionState = {
   error: string | null;
@@ -16,9 +17,7 @@ export async function createBusinessReviewAction(
   _previousState: BusinessReviewActionState,
   formData: FormData,
 ): Promise<BusinessReviewActionState> {
-  const parsed = createBusinessReviewSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createBusinessReviewSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa tu reseña.",

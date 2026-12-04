@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-export const appointmentCalendarQuerySchema = z.object({
+export const appointmentCalendarQuerySchema = z.strictObject({
   businessId: z.uuid(),
   start: z.iso.datetime({ offset: true }),
   end: z.iso.datetime({ offset: true }),
   staffId: z.uuid().optional(),
 });
 
-export const appointmentCalendarEventSchema = z.object({
+export const appointmentCalendarEventSchema = z.strictObject({
   id: z.uuid(),
   start: z.iso.datetime({ offset: true }),
   end: z.iso.datetime({ offset: true }),

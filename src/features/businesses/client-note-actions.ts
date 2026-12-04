@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { updateBusinessClientNoteSchema } from "@/features/businesses/client-note-schema";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type BusinessClientNoteActionState = {
   error: string | null;
@@ -16,7 +17,7 @@ export async function updateBusinessClientNoteAction(
   formData: FormData,
 ): Promise<BusinessClientNoteActionState> {
   const parsed = updateBusinessClientNoteSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return {

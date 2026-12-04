@@ -3,8 +3,9 @@ import { z } from "zod";
 
 import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { checkRateLimit, getRequestIdentifier } from "@/lib/rate-limit";
+import { readSearchParams } from "@/lib/untrusted-input";
 
-const availabilityQuerySchema = z.object({
+const availabilityQuerySchema = z.strictObject({
   businessId: z.uuid(),
   serviceId: z.uuid(),
   date: z.iso.date(),
@@ -41,11 +42,9 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const parsed = availabilityQuerySchema.safeParse({
-    businessId: url.searchParams.get("businessId"),
-    serviceId: url.searchParams.get("serviceId"),
-    date: url.searchParams.get("date"),
-  });
+  const parsed = availabilityQuerySchema.safeParse(
+    readSearchParams(url.searchParams),
+  );
 
   if (!parsed.success) {
     return Response.json(

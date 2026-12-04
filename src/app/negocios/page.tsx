@@ -21,7 +21,7 @@ type BusinessesDirectoryPageProps = {
 
 const directorySortSchema = z.enum(["name", "rating", "reviews"]);
 
-const directorySearchSchema = z.object({
+const directorySearchSchema = z.strictObject({
   q: z.string().trim().max(80).optional(),
   sort: directorySortSchema,
 });
@@ -107,12 +107,11 @@ async function BusinessesDirectoryList({
   searchParams,
 }: BusinessesDirectoryPageProps) {
   const rawSearchParams = await searchParams;
-  const parsedSort = directorySortSchema.safeParse(rawSearchParams.sort);
-  const sort = parsedSort.success ? parsedSort.data : "name";
   const parsedSearch = directorySearchSchema.safeParse({
-    q: rawSearchParams.q,
-    sort,
+    ...rawSearchParams,
+    sort: rawSearchParams.sort ?? "name",
   });
+  const sort = parsedSearch.success ? parsedSearch.data.sort : "name";
   const query = parsedSearch.success ? (parsedSearch.data.q ?? "") : "";
 
   const { db } = await import("@/db");

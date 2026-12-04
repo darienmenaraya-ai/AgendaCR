@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const signInSchema = z.object({
+export const signInSchema = z.strictObject({
   email: z.email("Escribe un correo electrónico válido."),
   password: z
     .string()

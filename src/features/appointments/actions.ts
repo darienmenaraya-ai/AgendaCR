@@ -19,6 +19,7 @@ import {
   updateAppointmentStatusSchema,
 } from "@/features/appointments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { notifyWaitlistForReleasedSlot } from "@/features/waitlist/notifications";
 import {
@@ -40,9 +41,7 @@ export async function createAppointmentAction(
   _previousState: AppointmentActionState,
   formData: FormData,
 ): Promise<AppointmentActionState> {
-  const parsed = createAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createAppointmentSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {
@@ -294,7 +293,7 @@ export async function updateAppointmentStatusAction(
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
   const parsed = updateAppointmentStatusSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return { error: "No pudimos actualizar esta cita.", success: null };
@@ -448,9 +447,7 @@ export async function cancelMyAppointmentAction(
   _previousState: AppointmentStatusActionState,
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
-  const parsed = cancelMyAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = cancelMyAppointmentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos cancelar esta cita.", success: null };
   }
@@ -572,7 +569,7 @@ export async function rescheduleMyAppointmentAction(
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
   const parsed = rescheduleMyAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return {

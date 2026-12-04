@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const bookingPolicySchema = z.object({
+export const bookingPolicySchema = z.strictObject({
   minimumBookingNoticeMinutes: z.coerce
     .number()
     .int()

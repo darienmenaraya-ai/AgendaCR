@@ -15,9 +15,11 @@ type AvailableSlot = {
   endsAt: string;
 };
 
-const availabilityResponseSchema = z.object({
+const availabilityResponseSchema = z.strictObject({
+  date: z.iso.date(),
+  timeZone: z.string(),
   slots: z.array(
-    z.object({
+    z.strictObject({
       staffId: z.uuid(),
       staffName: z.string(),
       startsAt: z.iso.datetime({ offset: true }),
@@ -69,7 +71,7 @@ export function ClientRescheduleForm({
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok) {
-          const errorSchema = z.object({ error: z.string() });
+          const errorSchema = z.strictObject({ error: z.string() });
           const parsedError = errorSchema.safeParse(body);
           throw new Error(
             parsedError.success

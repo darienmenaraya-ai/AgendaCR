@@ -17,6 +17,7 @@ import {
 import { getLocalDateForInstant } from "@/features/availability/availability";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type PromotionActionState = {
   error: string | null;
@@ -27,9 +28,7 @@ export async function createPromotionAction(
   _previousState: PromotionActionState,
   formData: FormData,
 ): Promise<PromotionActionState> {
-  const parsed = promotionFormSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = promotionFormSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error:
@@ -107,9 +106,7 @@ export async function updatePromotionStatusAction(
   _previousState: PromotionActionState,
   formData: FormData,
 ): Promise<PromotionActionState> {
-  const parsed = updatePromotionStatusSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updatePromotionStatusSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos actualizar la promoción.", success: null };
   }

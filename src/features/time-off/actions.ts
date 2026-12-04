@@ -11,6 +11,7 @@ import {
   deleteTimeOffSchema,
 } from "@/features/time-off/schemas";
 import { hasPostgresCode } from "@/lib/postgres-errors";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type TimeOffActionState = {
   error: string | null;
@@ -21,9 +22,7 @@ export async function createTimeOffAction(
   _previousState: TimeOffActionState,
   formData: FormData,
 ): Promise<TimeOffActionState> {
-  const parsed = createTimeOffSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createTimeOffSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error:
@@ -192,9 +191,7 @@ export async function deleteTimeOffAction(
   _previousState: TimeOffActionState,
   formData: FormData,
 ): Promise<TimeOffActionState> {
-  const parsed = deleteTimeOffSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = deleteTimeOffSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos eliminar esta ausencia.", success: null };
   }

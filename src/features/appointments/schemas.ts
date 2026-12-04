@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const createAppointmentSchema = z.object({
+export const createAppointmentSchema = z.strictObject({
   businessId: z.uuid(),
   serviceId: z.uuid(),
   staffId: z.uuid(),
@@ -20,16 +20,16 @@ export const createAppointmentSchema = z.object({
     .transform((value) => value || null),
 });
 
-export const updateAppointmentStatusSchema = z.object({
+export const updateAppointmentStatusSchema = z.strictObject({
   appointmentId: z.uuid(),
   status: z.enum(["confirmed", "cancelled", "completed", "no_show"]),
 });
 
-export const cancelMyAppointmentSchema = z.object({
+export const cancelMyAppointmentSchema = z.strictObject({
   appointmentId: z.uuid(),
 });
 
-export const rescheduleMyAppointmentSchema = z.object({
+export const rescheduleMyAppointmentSchema = z.strictObject({
   appointmentId: z.uuid(),
   staffId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),

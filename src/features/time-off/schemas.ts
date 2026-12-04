@@ -4,7 +4,7 @@ const timeValue = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Indica una hora válida.");
 
-export const createTimeOffSchema = z.object({
+export const createTimeOffSchema = z.strictObject({
   businessId: z.uuid(),
   staffId: z.uuid(),
   startDate: z.iso.date(),
@@ -19,7 +19,7 @@ export const createTimeOffSchema = z.object({
     .transform((value) => value || null),
 });
 
-export const deleteTimeOffSchema = z.object({
+export const deleteTimeOffSchema = z.strictObject({
   businessId: z.uuid(),
   staffId: z.uuid(),
   timeOffId: z.uuid(),

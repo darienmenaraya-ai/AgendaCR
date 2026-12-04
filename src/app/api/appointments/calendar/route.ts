@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { appointmentCalendarQuerySchema } from "@/features/appointments/calendar-schemas";
 import { checkRateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { readSearchParams } from "@/lib/untrusted-input";
 
 const MAX_RANGE_MS = 62 * 24 * 60 * 60 * 1_000;
 
@@ -11,12 +12,9 @@ export async function GET(request: Request) {
   await connection();
 
   const url = new URL(request.url);
-  const parsed = appointmentCalendarQuerySchema.safeParse({
-    businessId: url.searchParams.get("businessId"),
-    start: url.searchParams.get("start"),
-    end: url.searchParams.get("end"),
-    staffId: url.searchParams.get("staffId") ?? undefined,
-  });
+  const parsed = appointmentCalendarQuerySchema.safeParse(
+    readSearchParams(url.searchParams),
+  );
 
   if (!parsed.success) {
     return Response.json(

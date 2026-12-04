@@ -33,7 +33,7 @@ const statusColors: Record<AppointmentCalendarEvent["status"], string> = {
   no_show: "#a64d42",
 };
 
-const calendarErrorSchema = z.object({ error: z.string() });
+const calendarErrorSchema = z.strictObject({ error: z.string() });
 
 const FullCalendar = dynamic(() => import("@fullcalendar/react"), {
   ssr: false,

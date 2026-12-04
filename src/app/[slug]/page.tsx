@@ -17,7 +17,7 @@ type PublicBusinessPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const bookingPrefillSchema = z.object({
+const bookingPrefillSchema = z.strictObject({
   serviceId: z.uuid().optional(),
   preferredStaffId: z.uuid().optional(),
 });
@@ -99,14 +99,7 @@ async function PublicBusinessContent({
   await connection();
   const { slug } = await params;
   const query = await searchParams;
-  const prefill = bookingPrefillSchema.safeParse({
-    serviceId:
-      typeof query?.serviceId === "string" ? query.serviceId : undefined,
-    preferredStaffId:
-      typeof query?.preferredStaffId === "string"
-        ? query.preferredStaffId
-        : undefined,
-  });
+  const prefill = bookingPrefillSchema.safeParse(query ?? {});
   const business = await getPublicBusiness(slug);
   if (!business) notFound();
 

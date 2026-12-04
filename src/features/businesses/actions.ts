@@ -7,8 +7,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { bookingPolicySchema } from "@/features/businesses/booking-policy-schema";
+import { readFormData } from "@/lib/untrusted-input";
 
-const createBusinessSchema = z.object({
+const createBusinessSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -40,9 +41,7 @@ export async function createBusinessAction(
   _previousState: CreateBusinessState,
   formData: FormData,
 ): Promise<CreateBusinessState> {
-  const parsed = createBusinessSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createBusinessSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {
@@ -107,9 +106,7 @@ export async function updateBusinessAction(
   _previousState: UpdateBusinessState,
   formData: FormData,
 ): Promise<UpdateBusinessState> {
-  const parsed = updateBusinessSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updateBusinessSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa los datos del negocio.",
@@ -171,7 +168,7 @@ export type BusinessFavoriteState = {
   isFavorite: boolean;
 };
 
-const toggleBusinessFavoriteSchema = z.object({
+const toggleBusinessFavoriteSchema = z.strictObject({
   businessId: z.uuid(),
   intent: z.enum(["add", "remove"]),
 });
@@ -180,9 +177,7 @@ export async function toggleBusinessFavoriteAction(
   previousState: BusinessFavoriteState,
   formData: FormData,
 ): Promise<BusinessFavoriteState> {
-  const parsed = toggleBusinessFavoriteSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = toggleBusinessFavoriteSchema.safeParse(readFormData(formData));
   if (!parsed.success) return previousState;
 
   try {

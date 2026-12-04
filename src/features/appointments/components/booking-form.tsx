@@ -26,9 +26,11 @@ type AvailableSlot = {
   endsAt: string;
 };
 
-const availabilityResponseSchema = z.object({
+const availabilityResponseSchema = z.strictObject({
+  date: z.iso.date(),
+  timeZone: z.string(),
   slots: z.array(
-    z.object({
+    z.strictObject({
       staffId: z.uuid(),
       staffName: z.string(),
       startsAt: z.iso.datetime({ offset: true }),
@@ -378,7 +380,6 @@ export function BookingForm({
                     <input
                       checked={isSelected}
                       className="sr-only"
-                      name="slot"
                       onChange={() => setSelectedSlotKey(key)}
                       type="radio"
                       value={key}

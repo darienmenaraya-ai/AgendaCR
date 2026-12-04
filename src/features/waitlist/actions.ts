@@ -10,6 +10,7 @@ import {
   joinWaitlistSchema,
 } from "@/features/waitlist/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type WaitlistActionState = {
   error: string | null;
@@ -20,9 +21,7 @@ export async function joinWaitlistAction(
   _previousState: WaitlistActionState,
   formData: FormData,
 ): Promise<WaitlistActionState> {
-  const parsed = joinWaitlistSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = joinWaitlistSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa la fecha seleccionada.",
@@ -166,9 +165,7 @@ export async function cancelWaitlistEntryAction(
   _previousState: WaitlistActionState,
   formData: FormData,
 ): Promise<WaitlistActionState> {
-  const parsed = cancelWaitlistEntrySchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = cancelWaitlistEntrySchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos quitar esta solicitud.", success: null };
   }
