@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { getLocalDateForInstant } from "@/features/availability/availability";
+import { canRequestBusinessAppointment } from "@/features/appointments/booking-authorization";
 import {
   sendAppointmentRequestNotifications,
   sendAppointmentRescheduledNotifications,
@@ -77,11 +78,12 @@ export async function createAppointmentAction(
 
     const startsAt = new Date(parsed.data.startsAt);
     const { db } = await import("@/db");
-    const { businesses, user } = await import("@/db/schema");
-    const { eq } = await import("drizzle-orm");
+    const { businesses, staff, user } = await import("@/db/schema");
+    const { and, eq } = await import("drizzle-orm");
     const [business] = await db
       .select({
         id: businesses.id,
+        ownerId: businesses.ownerId,
         name: businesses.name,
         timezone: businesses.timezone,
         ownerEmail: user.email,
@@ -93,6 +95,32 @@ export async function createAppointmentAction(
 
     if (!business) {
       return { error: "No encontramos ese negocio.", success: null };
+    }
+
+    const [staffMembership] = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(
+        and(
+          eq(staff.businessId, business.id),
+          eq(staff.userId, session.user.id),
+          eq(staff.active, true),
+        ),
+      )
+      .limit(1);
+
+    if (
+      !canRequestBusinessAppointment({
+        userId: session.user.id,
+        businessOwnerId: business.ownerId,
+        isActiveStaffMember: Boolean(staffMembership),
+      })
+    ) {
+      return {
+        error:
+          "No puedes solicitar una cita en un negocio que administras o donde trabajas.",
+        success: null,
+      };
     }
 
     const localDate = getLocalDateForInstant(startsAt, business.timezone);
@@ -126,9 +154,7 @@ export async function createAppointmentAction(
       };
     }
 
-    const { appointments, promotions, services, staff } =
-      await import("@/db/schema");
-    const { and } = await import("drizzle-orm");
+    const { appointments, promotions, services } = await import("@/db/schema");
     const [appointmentDetails] = await db
       .select({
         serviceName: services.name,
