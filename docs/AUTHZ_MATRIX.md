@@ -51,15 +51,15 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 
 ## Consultas servidor usadas por páginas
 
-| Consulta                                                     | Acceso y aislamiento                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dashboard/queries.ts:getBusinessDashboardMetrics`           | Helper interno invocado desde `/inicio` con IDs de negocio obtenidos de los negocios propios. La función acepta IDs como parámetro y no comprueba sesión por sí sola; S4.2 evaluará si conviene mover la comprobación a una capa de acceso centralizada. |
-| `availability/queries.ts:findAvailableSlotsForService`       | Consulta pública usada por directorio, perfil y API; comprueba negocio y servicio, y devuelve disponibilidad necesaria para reservar. No entrega citas de clientes.                                                                                      |
-| Consultas de `/inicio`, `/favoritos`, `/negocios`, `/{slug}` | Las páginas filtran por usuario/negocio o seleccionan únicamente información pública. El detalle de aislamiento de consultas se probará en S4.2–S4.5.                                                                                                    |
+| Consulta                                                     | Acceso y aislamiento                                                                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboard/queries.ts:getBusinessDashboardMetrics`           | Recibe el `ownerId` obtenido de la sesión en `/inicio`; la consulta une citas con negocios y filtra por `businesses.ownerId`. No confía en una lista de IDs elegidos por quien llama. |
+| `availability/queries.ts:findAvailableSlotsForService`       | Consulta pública usada por directorio, perfil y API; comprueba negocio y servicio, y devuelve disponibilidad necesaria para reservar. No entrega citas de clientes.                   |
+| Consultas de `/inicio`, `/favoritos`, `/negocios`, `/{slug}` | Las páginas filtran por usuario/negocio o seleccionan únicamente información pública. El detalle de aislamiento de consultas se probará en S4.2–S4.5.                                 |
 
 ## Hallazgos para los siguientes pasos
 
-1. **S4.2:** las comprobaciones están repetidas dentro de las acciones; revisar si conviene centralizar `requireUser`/acceso al negocio sin perder filtros por recurso.
+1. **Defensa en profundidad futura:** valorar una capa centralizada de acceso a datos, sin retirar los filtros por recurso de cada consulta.
 2. **S4.3/S4.5:** agregar pruebas de aislamiento entre clientes, profesionales y negocios, incluyendo alteración de IDs.
 3. **Reserva propia:** S4.2 añadió una comprobación de servidor en `createAppointmentAction` para rechazar propietarios y profesionales activos antes de consultar disponibilidad o crear la cita. La regla de decisión cuenta con pruebas unitarias; la cobertura de autorización integral continúa en S4.5.
 
@@ -73,4 +73,4 @@ Este mapa es una inspección estática de las comprobaciones actuales; no demues
 - Las acciones de propietario ligan cada cambio con un negocio propio. Servicios y promociones se consultan dentro del mismo negocio; horarios y ausencias validan negocio, profesional y membresía activa.
 - La disponibilidad es pública por diseño, pero devuelve horarios, no citas ni datos personales. Las rutas y relaciones usan UUID aleatorios.
 - No encontré un camino directo de IDOR en las acciones revisadas. La cobertura automatizada integral contra IDs ajenos queda pendiente para S4.5; la prueba de S4.2 solo cubre la regla de reserva propia.
-- Defensa en profundidad pendiente: `getBusinessDashboardMetrics` limita por `businessIds` recibidos, pero no comprueba dentro de la consulta que pertenezcan al propietario. Su único llamador actual (`/inicio`) obtiene esos IDs filtrando por el `ownerId` de la sesión, por lo que no identifiqué una vía actual de explotación. Se propone que la consulta reciba `ownerId` y derive internamente los negocios autorizados.
+- Corrección S4.3: `getBusinessDashboardMetrics` recibe `ownerId` y limita los resultados con una unión a negocios que coincidan con ese propietario. La prueba de integración usa dos propietarios y confirma que cada uno solo obtiene las métricas de su negocio.

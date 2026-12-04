@@ -79,7 +79,7 @@ async function AuthenticatedHome() {
     .from(businesses)
     .where(eq(businesses.ownerId, session.user.id));
   const businessMetrics = await getBusinessDashboardMetrics(
-    ownedBusinesses.map(({ id }) => id),
+    session.user.id,
     currentTime,
   );
   const metricsByBusinessId = new Map(

@@ -1,7 +1,7 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { appointments, services } from "@/db/schema";
+import { appointments, businesses, services } from "@/db/schema";
 
 export type BusinessDashboardMetrics = {
   businessId: string;
@@ -12,15 +12,14 @@ export type BusinessDashboardMetrics = {
 };
 
 export async function getBusinessDashboardMetrics(
-  businessIds: string[],
+  ownerId: string,
   now: Date,
+  database: typeof db = db,
 ): Promise<BusinessDashboardMetrics[]> {
-  if (businessIds.length === 0) return [];
-
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1_000);
   const sevenDaysAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1_000);
 
-  return db
+  return database
     .select({
       businessId: appointments.businessId,
       pendingAppointments: sql<number>`count(*) filter (
@@ -55,6 +54,7 @@ export async function getBusinessDashboardMetrics(
         eq(services.businessId, appointments.businessId),
       ),
     )
-    .where(inArray(appointments.businessId, businessIds))
+    .innerJoin(businesses, eq(appointments.businessId, businesses.id))
+    .where(eq(businesses.ownerId, ownerId))
     .groupBy(appointments.businessId);
 }
