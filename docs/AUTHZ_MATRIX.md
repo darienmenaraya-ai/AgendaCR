@@ -66,3 +66,11 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 ## Límites de esta revisión
 
 Este mapa es una inspección estática de las comprobaciones actuales; no demuestra todavía todos los rechazos HTTP/Server Action mediante pruebas. Tampoco certifica la política interna de cada endpoint de Better Auth; esos endpoints requieren cobertura específica en S4.5.
+
+## Revisión S4.3: aislamiento de identificadores
+
+- Las acciones de cliente limitan citas y pagos al `session.user.id`; reprogramación y cancelación también exigen que la cita siga activa y dentro de la política del negocio.
+- Las acciones de propietario ligan cada cambio con un negocio propio. Servicios y promociones se consultan dentro del mismo negocio; horarios y ausencias validan negocio, profesional y membresía activa.
+- La disponibilidad es pública por diseño, pero devuelve horarios, no citas ni datos personales. Las rutas y relaciones usan UUID aleatorios.
+- No encontré un camino directo de IDOR en las acciones revisadas. La cobertura automatizada integral contra IDs ajenos queda pendiente para S4.5; la prueba de S4.2 solo cubre la regla de reserva propia.
+- Defensa en profundidad pendiente: `getBusinessDashboardMetrics` limita por `businessIds` recibidos, pero no comprueba dentro de la consulta que pertenezcan al propietario. Su único llamador actual (`/inicio`) obtiene esos IDs filtrando por el `ownerId` de la sesión, por lo que no identifiqué una vía actual de explotación. Se propone que la consulta reciba `ownerId` y derive internamente los negocios autorizados.
