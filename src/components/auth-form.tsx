@@ -79,7 +79,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         setErrorMessage(
           isSignUp
-            ? "No pudimos crear la cuenta. Revisa tus datos o prueba con otro correo."
+            ? "No pudimos crear la cuenta. Verifica el correo y usa una contraseña única de 15 caracteres o más que no aparezca en filtraciones conocidas."
             : "El correo o la contraseña no coinciden. Inténtalo de nuevo.",
         );
         return;
@@ -224,8 +224,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                       isSignUp ? "new-password" : "current-password"
                     }
                     className="auth-input"
+                    minLength={isSignUp ? 15 : 8}
                     name="password"
-                    placeholder="Al menos 8 caracteres"
+                    placeholder={
+                      isSignUp ? "Al menos 15 caracteres" : "Tu contraseña"
+                    }
                     required
                     type="password"
                   />

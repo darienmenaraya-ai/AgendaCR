@@ -3,6 +3,7 @@ import "server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
+import { haveIBeenPwned } from "better-auth/plugins";
 
 import { db } from "@/db";
 import { account, rateLimit, session, user, verification } from "@/db/schema";
@@ -29,6 +30,13 @@ export const auth = betterAuth({
   baseURL,
   trustedOrigins: [new URL(baseURL).origin],
   secret,
+  plugins: [
+    haveIBeenPwned({
+      enabled: process.env.NODE_ENV === "production",
+      customPasswordCompromisedMessage:
+        "Esta contraseña aparece en filtraciones conocidas. Elige otra contraseña larga y única.",
+    }),
+  ],
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
@@ -82,5 +90,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: emailVerificationEnabled,
+    minPasswordLength: 15,
+    maxPasswordLength: 128,
   },
 });

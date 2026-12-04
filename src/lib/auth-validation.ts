@@ -9,6 +9,10 @@ export const signInSchema = z.object({
 });
 
 export const signUpSchema = signInSchema.extend({
+  password: z
+    .string()
+    .min(15, "La contraseña debe tener al menos 15 caracteres.")
+    .max(128, "La contraseña no puede superar 128 caracteres."),
   name: z
     .string()
     .trim()
