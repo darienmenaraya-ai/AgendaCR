@@ -1,11 +1,13 @@
 import "server-only";
 
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 
 import { db } from "@/db";
 import { account, rateLimit, session, user, verification } from "@/db/schema";
 import { sendEmailVerificationNotification } from "@/lib/email";
+import { enforceSessionRevocationOnPasswordChange } from "@/lib/auth-security";
 import { consumeAuthRateLimit } from "@/lib/rate-limit";
 
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -25,7 +27,23 @@ if (!baseURL) {
 export const auth = betterAuth({
   appName: "AgendaCR",
   baseURL,
+  trustedOrigins: [new URL(baseURL).origin],
   secret,
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+  },
+  hooks: {
+    before: createAuthMiddleware(async (context) => {
+      if (context.path !== "/change-password") return;
+
+      return {
+        context: {
+          body: enforceSessionRevocationOnPasswordChange(context.body),
+        },
+      };
+    }),
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: { user, session, account, verification, rateLimit },
