@@ -20,6 +20,20 @@ test("la página principal ofrece acceso claro a registro e inicio de sesión", 
   );
 });
 
+test("las páginas públicas incluyen cabeceras HTTP de seguridad", async ({
+  page,
+}) => {
+  const response = await page.goto("/");
+  expect(response).not.toBeNull();
+
+  const headers = response?.headers();
+  expect(headers?.["x-content-type-options"]).toBe("nosniff");
+  expect(headers?.["x-frame-options"]).toBe("DENY");
+  expect(headers?.["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers?.["permissions-policy"]).toContain("camera=()");
+  expect(headers?.["permissions-policy"]).toContain("microphone=()");
+});
+
 test("los formularios de acceso tienen campos con etiquetas accesibles", async ({
   page,
 }) => {
