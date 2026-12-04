@@ -466,6 +466,20 @@ export async function cancelMyAppointmentAction(
       };
     }
 
+    const limit = await checkRateLimit({
+      scope: "cancel-appointment",
+      identifier: session.user.id,
+      maximum: 10,
+      windowSeconds: 600,
+    });
+    if (!limit.allowed) {
+      return {
+        error:
+          "Hiciste varias solicitudes de cancelación. Espera unos minutos e inténtalo de nuevo.",
+        success: null,
+      };
+    }
+
     const { db } = await import("@/db");
     const { appointments, businesses } = await import("@/db/schema");
     const { and, eq, gt, inArray } = await import("drizzle-orm");

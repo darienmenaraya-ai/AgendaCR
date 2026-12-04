@@ -1,7 +1,7 @@
 # Progreso de seguridad: AgendaCR
 
 **Última actualización:** 2026-12-04 · **Rama:** `security/hardening`
-**Paso actual:** S7.4 — Datos personales
+**Paso actual:** S8.2 — Abusos de reservas
 
 | Paso | Nombre                                              | Estado                                                             | Gravedad hallada                                                                                                                                                                                                                                                                            | Evidencia                                                                                                                                                                                                                                                                                                                                                                                       | Pendiente manual                                                                                                                        |
 | ---- | --------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +45,10 @@
 Las rutas manejaban las respuestas de error con mensajes genéricos, pero registraban objetos de error completos. `logServerError` evita mensajes y causas potencialmente sensibles y conserva solo un contexto estático, el tipo de error y códigos técnicos seguros. La prueba unitaria confirma que no se imprime un correo incluido en el mensaje. No se implementa eliminación de cuenta ni retención automática hasta definir qué registros de citas y pagos se deben preservar o anonimizar.
 
 ## Hallazgos abiertos
+
+### Actualización S8.1–S8.2 — integridad de reservas y límites
+
+S8.1 revisado: el servidor obtiene negocio, servicio, profesional, disponibilidad, precio y descuento desde la base de datos; el total enviado por el navegador solo se compara para detectar un precio obsoleto. S8.2: creación limita a 5 solicitudes cada 10 minutos y reprogramación a 10; cancelación ahora limita a 10 intentos cada 10 minutos. La propiedad de la cita, plazo de cancelación, zona horaria y disponibilidad se vuelven a validar en servidor, y PostgreSQL protege el solapamiento. Queda por definir un máximo de citas activas y la anticipación máxima; se solicitó al propietario elegir límites razonables. S7.4 sigue pendiente de plazos de retención y política de eliminación/anónimo de datos.
 
 ### Actualización S7.2 — separación de roles Neon
 
