@@ -23,6 +23,17 @@ test("la página principal ofrece acceso claro a registro e inicio de sesión", 
 test("las páginas públicas incluyen cabeceras HTTP de seguridad", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    Object.defineProperty(window, "__cspViolations", {
+      value: violations,
+      configurable: false,
+    });
+    document.addEventListener("securitypolicyviolation", (event) => {
+      violations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+
   const response = await page.goto("/");
   expect(response).not.toBeNull();
 
@@ -32,6 +43,18 @@ test("las páginas públicas incluyen cabeceras HTTP de seguridad", async ({
   expect(headers?.["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers?.["permissions-policy"]).toContain("camera=()");
   expect(headers?.["permissions-policy"]).toContain("microphone=()");
+
+  const contentSecurityPolicy = headers?.["content-security-policy"];
+  expect(contentSecurityPolicy).toContain("default-src 'self'");
+  expect(contentSecurityPolicy).toContain("object-src 'none'");
+  expect(contentSecurityPolicy).toContain("base-uri 'self'");
+  expect(contentSecurityPolicy).toContain("form-action 'self'");
+  expect(contentSecurityPolicy).toContain("frame-ancestors 'none'");
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __cspViolations?: string[] }).__cspViolations,
+    ),
+  ).toEqual([]);
 });
 
 test("los formularios de acceso tienen campos con etiquetas accesibles", async ({
