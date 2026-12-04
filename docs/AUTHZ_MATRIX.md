@@ -25,6 +25,14 @@ Este inventario describe los controles encontrados en el servidor. La presencia 
 | `/api/assistant` POST                 | Usuario autenticado, limitado                             | Requiere sesión; límites por usuario y globales; tamaño de cuerpo y esquema Zod. Solo consulta negocio, servicio y disponibilidad públicos, no crea reservas.                      |
 | `/api/cron/appointment-reminders` GET | Solo tarea autorizada                                     | Verifica `CRON_SECRET` mediante `hasValidCronAuthorization`; sin configuración de correo responde 503.                                                                             |
 
+### Revisión S4.4: rutas privilegiadas
+
+- `/api/appointments/calendar` valida los parámetros con Zod, rechaza intervalos vacíos o mayores de 62 días y requiere una sesión antes de consultar citas.
+- Si no se envía `staffId`, comprueba que el usuario sea propietario del negocio y consulta solo las citas de ese negocio. Si se envía `staffId`, exige una membresía activa que coincida con el profesional, negocio y usuario autenticado; la consulta limita los resultados a esa agenda.
+- El calendario aplica un límite de 120 consultas por minuto por usuario y limita la respuesta a 5.000 eventos. No encontré un camino para consultar citas de otro negocio o la agenda de otro profesional.
+- `/api/cron/appointment-reminders` exige el encabezado Bearer derivado de `CRON_SECRET`; la comparación del secreto usa `timingSafeEqual` y rechaza solicitudes si el secreto no está configurado.
+- No encontré rutas de administración global ni un rol de administrador en este producto. La cobertura automatizada de respuestas de autorización y manipulación de IDs de estas rutas queda para S4.5.
+
 ## Server Actions
 
 | Archivo y acciones exportadas                                                                                | Quién puede usarlas                                        | Comprobación en servidor                                                                                                                                                                          |
