@@ -1,11 +1,11 @@
 # Progreso de seguridad: AgendaCR
 
 **Última actualización:** 2026-12-03 · **Rama:** `security/hardening`
-**Paso actual:** S2.2 — Auditoría de dependencias
+**Paso actual:** S2.3 — Verificación de paquetes
 
 | Paso | Nombre                                 | Estado      | Gravedad hallada                                                                      | Evidencia                                                                                                                       | Pendiente manual |
 | ---- | -------------------------------------- | ----------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| S0.1 | Rama y línea base                      | ✅ Completo | Crítica reportada por npm, aún sin identificar                                        | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`                               | Ninguna          |
+| S0.1 | Rama y línea base                      | ✅ Completo | Crítica reportada inicialmente; dependencia identificada y corregida en S2.2          | [Línea base](SECURITY_BASELINE.md); `npm ci`, `typecheck`, `lint`, 46 pruebas unitarias y `build`                               | Ninguna          |
 | S0.2 | Progreso e inventario                  | ✅ Completo | Sin clasificación en este paso                                                        | [Inventario técnico](SECURITY_INVENTORY.md); rutas, acciones, tablas, variables y terceros inspeccionados                       | Ninguna          |
 | S0.3 | Modelo de amenazas                     | ✅ Completo | No se clasifican amenazas como fallos sin revisar controles                           | [Modelo de amenazas](THREAT_MODEL.md)                                                                                           | Ninguna          |
 | S1.1 | Variables de entorno                   | ✅ Completo | Configuración sin validación central al iniciar                                       | `src/lib/env-schema.ts`, `src/lib/env.ts` y `src/instrumentation.ts`; 8 pruebas unitarias nuevas                                | Ninguna          |
@@ -14,10 +14,10 @@
 | S1.4 | Secretos en el historial de Git        | ✅ Completo | Gitleaks no encontró secretos en el historial revisado                                | Gitleaks 8.30.1; 41 commits, 1.37 MB; `--redact=100 --log-opts="--all"`                                                         | Ninguna          |
 | S1.5 | Rotación de claves comprometidas       | ✅ Completo | Credenciales de Neon y Better Auth compartidas fuera de Git; reemplazadas manualmente | El desarrollador confirmó que completó la rotación; los valores no se guardan aquí                                              | Ninguna          |
 | S2.1 | Actualizaciones críticas del framework | ✅ Completo | Next.js 16.4.6 actualizado a 16.5.0; React permanece en 19.3.0                        | Avisos oficiales revisados; versiones instaladas y lockfile confirmados; typecheck, lint, 54 pruebas, formato y build correctos | Ninguna          |
+| S2.2 | Auditoría de dependencias              | ✅ Completo | cross-spawn 7.0.6 con vulnerabilidades críticas/altas en Windows; corregido a 7.1.2   | npm audit reporta 0 vulnerabilidades; incluido por @ai-sdk/mcp y ESLint; typecheck, lint, 54 pruebas, formato y build correctos | Ninguna          |
 
 ## Hallazgos abiertos
 
-- npm informó una vulnerabilidad crítica durante `npm ci`. Falta ejecutar y analizar `npm audit` en S2.2; no se conoce aún el paquete afectado ni su alcance.
 - S1.4: Gitleaks no encontró secretos en los 41 commits y referencias locales revisados. Esto no cubre secretos compartidos fuera del historial de Git; se consideran en S1.5.
 - S1.5: un mensaje anterior incluyó credenciales de conexión de Neon y `BETTER_AUTH_SECRET`. El desarrollador confirmó que las reemplazó; no se guardan sus valores aquí.
 - La validación central de variables está implementada en S1.1. Las integraciones de Resend, cron e IA permanecen opcionales; la configuración solo informa nombres de variables inválidas y no sus valores.
