@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+import { sameNeonEndpoint } from "./src/lib/neon-endpoint";
 
 config({ path: ".env.local" });
 
@@ -12,11 +13,7 @@ if (!testDatabaseUrl) {
   );
 }
 
-if (
-  appDatabaseUrl &&
-  new URL(testDatabaseUrl).hostname.replace("-pooler", "") ===
-    new URL(appDatabaseUrl).hostname.replace("-pooler", "")
-) {
+if (appDatabaseUrl && sameNeonEndpoint(testDatabaseUrl, appDatabaseUrl)) {
   throw new Error(
     "DATABASE_TEST_URL apunta a la misma rama que DATABASE_URL. No se aplicaron migraciones.",
   );

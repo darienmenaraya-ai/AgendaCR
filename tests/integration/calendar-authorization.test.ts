@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { relations } from "../../src/db/schema";
+import { sameNeonEndpoint } from "../../src/lib/neon-endpoint";
 
 function getTestDatabaseUrl(): string {
   const testUrl = process.env.DATABASE_TEST_URL;
@@ -15,11 +16,7 @@ function getTestDatabaseUrl(): string {
   }
 
   const appUrl = process.env.DATABASE_URL;
-  if (
-    appUrl &&
-    new URL(testUrl).hostname.replace("-pooler", "") ===
-      new URL(appUrl).hostname.replace("-pooler", "")
-  ) {
+  if (appUrl && sameNeonEndpoint(testUrl, appUrl)) {
     throw new Error(
       "DATABASE_TEST_URL apunta a la misma rama que DATABASE_URL. Usa una rama de prueba aislada.",
     );

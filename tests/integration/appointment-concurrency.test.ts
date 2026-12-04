@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { neon } from "@neondatabase/serverless";
 import { afterAll, describe, expect, it } from "vitest";
+import { sameNeonEndpoint } from "../../src/lib/neon-endpoint";
 
 function getTestDatabaseUrl(): string {
   const testUrl = process.env.DATABASE_TEST_URL;
@@ -13,9 +14,7 @@ function getTestDatabaseUrl(): string {
 
   const appUrl = process.env.DATABASE_URL;
   if (appUrl) {
-    const testHost = new URL(testUrl).hostname.replace("-pooler", "");
-    const appHost = new URL(appUrl).hostname.replace("-pooler", "");
-    if (testHost === appHost) {
+    if (sameNeonEndpoint(testUrl, appUrl)) {
       throw new Error(
         "DATABASE_TEST_URL apunta a la misma rama que DATABASE_URL. Usa una rama de prueba aislada.",
       );

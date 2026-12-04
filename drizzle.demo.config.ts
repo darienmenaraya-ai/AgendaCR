@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+import { sameNeonEndpoint } from "./src/lib/neon-endpoint";
 
 config({ path: ".env.local" });
 
@@ -15,13 +16,7 @@ if (!demoDatabaseUrl) {
   );
 }
 
-const demoHost = new URL(demoDatabaseUrl).hostname.replace("-pooler", "");
-
-if (
-  protectedUrls.some(
-    (url) => new URL(url).hostname.replace("-pooler", "") === demoHost,
-  )
-) {
+if (protectedUrls.some((url) => sameNeonEndpoint(url, demoDatabaseUrl))) {
   throw new Error(
     "DATABASE_DEMO_URL comparte el endpoint de producción o pruebas. No se aplicaron migraciones.",
   );
