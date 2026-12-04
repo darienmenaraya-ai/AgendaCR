@@ -1,4 +1,5 @@
 import { WaitlistEntryCancelButton } from "@/features/waitlist/components/waitlist-entry-cancel-button";
+import { getSafeMailtoHref } from "@/lib/safe-mailto";
 
 type ClientWaitlistEntry = {
   id: string;
@@ -79,40 +80,51 @@ export function WaitlistPanel({
             </p>
           )}
           <ul className="mt-3 space-y-3">
-            {businessEntries.map((entry) => (
-              <li
-                className="rounded-xl border border-[#e6ede8] bg-[#fbfcfa] p-4"
-                key={entry.id}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">{entry.clientName}</p>
-                    <p className="mt-1 text-sm text-[#52645d]">
-                      {entry.serviceName} ·{" "}
-                      {formatPreferredDate(entry.preferredDate)}
-                    </p>
-                    <a
-                      className="mt-1 inline-flex text-sm font-medium text-[#34735e] hover:underline"
-                      href={`mailto:${entry.clientEmail}`}
-                    >
-                      {entry.clientEmail}
-                    </a>
+            {businessEntries.map((entry) => {
+              const mailtoHref = getSafeMailtoHref(entry.clientEmail);
+              return (
+                <li
+                  className="rounded-xl border border-[#e6ede8] bg-[#fbfcfa] p-4"
+                  key={entry.id}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {entry.clientName}
+                      </p>
+                      <p className="mt-1 text-sm text-[#52645d]">
+                        {entry.serviceName} ·{" "}
+                        {formatPreferredDate(entry.preferredDate)}
+                      </p>
+                      {mailtoHref ? (
+                        <a
+                          className="mt-1 inline-flex text-sm font-medium text-[#34735e] hover:underline"
+                          href={mailtoHref}
+                        >
+                          {entry.clientEmail}
+                        </a>
+                      ) : (
+                        <p className="mt-1 break-all text-sm text-[#52645d]">
+                          {entry.clientEmail}
+                        </p>
+                      )}
+                    </div>
+                    <span className="rounded-full bg-[#edf7ef] px-2.5 py-1 text-[11px] font-semibold text-[#34735e]">
+                      {entry.lastNotifiedAt ? "Aviso enviado" : "En espera"}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-[#edf7ef] px-2.5 py-1 text-[11px] font-semibold text-[#34735e]">
-                    {entry.lastNotifiedAt ? "Aviso enviado" : "En espera"}
-                  </span>
-                </div>
-                {entry.lastNotifiedAt && (
-                  <p className="mt-2 text-xs text-[#52645d]">
-                    Último aviso:{" "}
-                    {new Intl.DateTimeFormat("es-CR", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }).format(entry.lastNotifiedAt)}
-                  </p>
-                )}
-              </li>
-            ))}
+                  {entry.lastNotifiedAt && (
+                    <p className="mt-2 text-xs text-[#52645d]">
+                      Último aviso:{" "}
+                      {new Intl.DateTimeFormat("es-CR", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(entry.lastNotifiedAt)}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

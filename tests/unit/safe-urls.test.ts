@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getWhatsAppUrl } from "../../src/lib/business-links";
+import { getSafeMailtoHref } from "../../src/lib/safe-mailto";
 import { getSafeCallbackURL } from "../../src/lib/safe-callback-url";
 
 describe("callback URLs", () => {
@@ -56,4 +57,22 @@ describe("enlaces de WhatsApp", () => {
       expect(getWhatsAppUrl(phone)).toBeNull();
     },
   );
+});
+
+describe("enlaces de correo", () => {
+  it("conserva direcciones válidas y codifica el segmento local", () => {
+    expect(getSafeMailtoHref("Cliente+agenda@example.com")).toBe(
+      "mailto:Cliente%2Bagenda@example.com",
+    );
+  });
+
+  it.each([
+    "not-an-email",
+    "client@example.com?bcc=attacker@example.net",
+    "client%0d%0a@example.com",
+    "client@example.com\r\nBcc: attacker@example.net",
+    "mailto:attacker@example.com",
+  ])("no crea mailto para una entrada inválida: %s", (email) => {
+    expect(getSafeMailtoHref(email)).toBeNull();
+  });
 });
