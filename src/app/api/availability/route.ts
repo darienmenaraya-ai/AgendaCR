@@ -77,6 +77,14 @@ export async function GET(request: Request) {
         { status: 422 },
       );
     }
+    if (result.status === "booking-window-exceeded") {
+      return Response.json(
+        {
+          error: `Este negocio permite reservar hasta ${result.maximumBookingAdvanceDays} días de anticipación.`,
+        },
+        { status: 422 },
+      );
+    }
 
     return Response.json({
       date: parsed.data.date,

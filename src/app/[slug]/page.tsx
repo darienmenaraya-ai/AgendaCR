@@ -34,6 +34,7 @@ const getPublicBusiness = cache(async (slug: string) => {
       slug: businesses.slug,
       timezone: businesses.timezone,
       minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
       cancellationWindowHours: businesses.cancellationWindowHours,
       phone: businesses.phone,
       whatsapp: businesses.whatsapp,
@@ -395,7 +396,8 @@ async function PublicBusinessContent({
                 {business.minimumBookingNoticeMinutes === 0
                   ? "Este negocio no requiere anticipación mínima para reservar. "
                   : `Este negocio requiere ${business.minimumBookingNoticeMinutes} minutos de anticipación. `}
-                Las citas se pueden cancelar o reprogramar{" "}
+                Permite reservar hasta {business.maximumBookingAdvanceDays} días
+                de anticipación. Las citas se pueden cancelar o reprogramar{" "}
                 {business.cancellationWindowHours === 0
                   ? "hasta la hora de la cita."
                   : `hasta ${business.cancellationWindowHours} ${business.cancellationWindowHours === 1 ? "hora" : "horas"} antes.`}
@@ -408,6 +410,9 @@ async function PublicBusinessContent({
                       businessId={business.id}
                       services={publicServices}
                       timeZone={business.timezone}
+                      maximumBookingAdvanceDays={
+                        business.maximumBookingAdvanceDays
+                      }
                       today={today}
                       assistantConfigured={Boolean(process.env.AI_API_KEY)}
                       initialServiceId={

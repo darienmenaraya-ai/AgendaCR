@@ -135,6 +135,7 @@ export async function updateBusinessAction(
         phone: parsed.data.phone,
         whatsapp: parsed.data.whatsapp,
         minimumBookingNoticeMinutes: parsed.data.minimumBookingNoticeMinutes,
+        maximumBookingAdvanceDays: parsed.data.maximumBookingAdvanceDays,
         cancellationWindowHours: parsed.data.cancellationWindowHours,
       })
       .where(

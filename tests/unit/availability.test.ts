@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateAvailability,
+  addDaysToLocalDate,
   getLocalDateForInstant,
   getUtcRangeForLocalDate,
   getWeekdayForLocalDate,
@@ -9,6 +10,12 @@ import {
 } from "../../src/features/availability/availability";
 
 describe("calculateAvailability", () => {
+  it("adds calendar days across month and leap-year boundaries", () => {
+    expect(addDaysToLocalDate("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDaysToLocalDate("2028-02-29", 1)).toBe("2028-03-01");
+    expect(addDaysToLocalDate("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
   it("offers 15-minute slots that fit the service inside working hours", () => {
     const slots = calculateAvailability({
       date: "2026-11-23",

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { z } from "zod";
+import { addDaysToLocalDate } from "@/features/availability/availability";
 
 import {
   rescheduleMyAppointmentAction,
@@ -38,12 +39,14 @@ export function ClientRescheduleForm({
   businessId,
   serviceId,
   timeZone,
+  maximumBookingAdvanceDays,
   initialDate,
 }: {
   appointmentId: string;
   businessId: string;
   serviceId: string;
   timeZone: string;
+  maximumBookingAdvanceDays: number;
   initialDate: string;
 }) {
   const [state, action, isPending] = useActionState(
@@ -137,6 +140,7 @@ export function ClientRescheduleForm({
             className="mt-1 h-10 w-full rounded-lg border border-[#dce5de] px-3 text-sm"
             id={`reschedule-date-${appointmentId}`}
             min={initialDate}
+            max={addDaysToLocalDate(initialDate, maximumBookingAdvanceDays)}
             onChange={(event) => {
               setDate(event.target.value);
               setSlots([]);

@@ -139,6 +139,14 @@ export async function POST(request: Request) {
       date,
     });
     if (lookup.status !== "ok") {
+      if (lookup.status === "booking-window-exceeded") {
+        return Response.json(
+          {
+            error: `Este negocio permite reservar hasta ${lookup.maximumBookingAdvanceDays} días de anticipación.`,
+          },
+          { status: 422 },
+        );
+      }
       return Response.json(
         { error: "No pudimos consultar este servicio y su disponibilidad." },
         { status: 404 },

@@ -145,6 +145,9 @@ export const businesses = pgTable(
     minimumBookingNoticeMinutes: smallint("minimum_booking_notice_minutes")
       .notNull()
       .default(60),
+    maximumBookingAdvanceDays: smallint("maximum_booking_advance_days")
+      .notNull()
+      .default(180),
     cancellationWindowHours: smallint("cancellation_window_hours")
       .notNull()
       .default(2),
@@ -158,6 +161,10 @@ export const businesses = pgTable(
     check(
       "businesses_minimum_booking_notice_range",
       sql`${table.minimumBookingNoticeMinutes} between 0 and 10080`,
+    ),
+    check(
+      "businesses_maximum_booking_advance_range",
+      sql`${table.maximumBookingAdvanceDays} between 1 and 180`,
     ),
     check(
       "businesses_cancellation_window_range",

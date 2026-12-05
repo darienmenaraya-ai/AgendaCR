@@ -15,6 +15,7 @@ type BusinessProfile = {
   phone: string | null;
   whatsapp: string | null;
   minimumBookingNoticeMinutes: number;
+  maximumBookingAdvanceDays: number;
   cancellationWindowHours: number;
 };
 
@@ -118,6 +119,21 @@ export function BusinessProfileForm({
                 />
                 <span className="block text-xs font-normal text-[#52645d]">
                   0 permite reservar en el primer espacio disponible.
+                </span>
+              </label>
+              <label className="block space-y-2 text-sm font-medium">
+                <span>Permitir reservar con hasta (días de anticipación)</span>
+                <input
+                  className="auth-input"
+                  defaultValue={business.maximumBookingAdvanceDays}
+                  max={180}
+                  min={1}
+                  name="maximumBookingAdvanceDays"
+                  required
+                  type="number"
+                />
+                <span className="block text-xs font-normal text-[#52645d]">
+                  Puedes limitarlo a menos de 180 días.
                 </span>
               </label>
               <label className="block space-y-2 text-sm font-medium">

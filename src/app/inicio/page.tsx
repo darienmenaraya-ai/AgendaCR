@@ -74,6 +74,7 @@ async function AuthenticatedHome() {
       whatsapp: businesses.whatsapp,
       timezone: businesses.timezone,
       minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
       cancellationWindowHours: businesses.cancellationWindowHours,
     })
     .from(businesses)
@@ -362,6 +363,7 @@ async function AuthenticatedHome() {
       endsAt: appointments.endsAt,
       status: appointments.status,
       cancellationWindowHours: businesses.cancellationWindowHours,
+      maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
       priceCrc: appointments.priceCrc,
       discountCrc: appointments.discountCrc,
       totalPriceCrc: appointments.totalPriceCrc,

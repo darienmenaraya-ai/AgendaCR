@@ -48,7 +48,7 @@ Las rutas manejaban las respuestas de error con mensajes genéricos, pero regist
 
 ### Actualización S8.1–S8.2 — integridad de reservas y límites
 
-S8.1 revisado: el servidor obtiene negocio, servicio, profesional, disponibilidad, precio y descuento desde la base de datos; el total enviado por el navegador solo se compara para detectar un precio obsoleto. S8.2: creación limita a 5 solicitudes cada 10 minutos y reprogramación a 10; cancelación ahora limita a 10 intentos cada 10 minutos. La propiedad de la cita, plazo de cancelación, zona horaria y disponibilidad se vuelven a validar en servidor, y PostgreSQL protege el solapamiento. Queda por definir un máximo de citas activas y la anticipación máxima; se solicitó al propietario elegir límites razonables. S7.4 sigue pendiente de plazos de retención y política de eliminación/anónimo de datos.
+S8.1 revisado: el servidor obtiene negocio, servicio, profesional, disponibilidad, precio y descuento desde la base de datos; el total enviado por el navegador solo se compara para detectar un precio obsoleto. S8.2: creación limita a 5 solicitudes cada 10 minutos, reprogramación a 10 y cancelación a 10 intentos cada 10 minutos. PostgreSQL serializa las reservas activas por cliente y permite un máximo de 20 citas futuras pendientes o confirmadas, aun con solicitudes concurrentes. Cada negocio admite reservas hasta 180 días por defecto y el propietario puede reducir ese plazo; se valida en el motor de disponibilidad y en el servidor, además del selector de fecha. Las migraciones y la prueba concurrente se aplicaron y verificaron solo en la rama Neon de pruebas. S7.4 sigue pendiente de plazos de retención y política de eliminación/anónimo de datos.
 
 ### Actualización S7.2 — separación de roles Neon
 

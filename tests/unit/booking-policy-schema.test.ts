@@ -7,10 +7,12 @@ describe("bookingPolicySchema", () => {
     expect(
       bookingPolicySchema.parse({
         minimumBookingNoticeMinutes: "0",
+        maximumBookingAdvanceDays: "180",
         cancellationWindowHours: "720",
       }),
     ).toEqual({
       minimumBookingNoticeMinutes: 0,
+      maximumBookingAdvanceDays: 180,
       cancellationWindowHours: 720,
     });
   });
@@ -19,12 +21,14 @@ describe("bookingPolicySchema", () => {
     expect(
       bookingPolicySchema.safeParse({
         minimumBookingNoticeMinutes: "-1",
+        maximumBookingAdvanceDays: "1",
         cancellationWindowHours: "2",
       }).success,
     ).toBe(false);
     expect(
       bookingPolicySchema.safeParse({
         minimumBookingNoticeMinutes: "10081",
+        maximumBookingAdvanceDays: "181",
         cancellationWindowHours: "721",
       }).success,
     ).toBe(false);

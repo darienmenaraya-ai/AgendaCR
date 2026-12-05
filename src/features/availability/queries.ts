@@ -2,6 +2,8 @@ import { and, eq, gt, inArray, lt, ne } from "drizzle-orm";
 
 import {
   calculateAvailability,
+  addDaysToLocalDate,
+  getLocalDateForInstant,
   getUtcRangeForLocalDate,
   getWeekdayForLocalDate,
 } from "@/features/availability/availability";
@@ -17,6 +19,7 @@ export type AvailabilityLookup =
   | { status: "business-not-found" }
   | { status: "service-not-found" }
   | { status: "invalid-timezone" }
+  | { status: "booking-window-exceeded"; maximumBookingAdvanceDays: number }
   | { status: "ok"; timeZone: string; slots: PublicAvailableSlot[] };
 
 export async function findAvailableSlotsForService({
@@ -45,6 +48,7 @@ export async function findAvailableSlotsForService({
       id: businesses.id,
       timezone: businesses.timezone,
       minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
     })
     .from(businesses)
     .where(eq(businesses.id, businessId))
@@ -65,6 +69,15 @@ export async function findAvailableSlotsForService({
     .limit(1);
 
   if (!service) return { status: "service-not-found" };
+
+  const today = getLocalDateForInstant(now, business.timezone);
+  if (!today) return { status: "invalid-timezone" };
+  if (date > addDaysToLocalDate(today, business.maximumBookingAdvanceDays)) {
+    return {
+      status: "booking-window-exceeded",
+      maximumBookingAdvanceDays: business.maximumBookingAdvanceDays,
+    };
+  }
 
   const dayRange = getUtcRangeForLocalDate(date, business.timezone);
   if (!dayRange) return { status: "invalid-timezone" };

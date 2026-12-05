@@ -11,6 +11,7 @@ import { validatePromotionAction } from "@/features/promotions/actions";
 import type { PromotionValidationState } from "@/features/promotions/schemas";
 import { BookingAssistant } from "@/features/ai-assistant/components/booking-assistant";
 import { WaitlistSignup } from "@/features/waitlist/components/waitlist-signup";
+import { addDaysToLocalDate } from "@/features/availability/availability";
 
 type PublicService = {
   id: string;
@@ -55,6 +56,7 @@ export function BookingForm({
   services,
   timeZone,
   today,
+  maximumBookingAdvanceDays,
   assistantConfigured,
   initialServiceId,
   preferredStaffId: initialPreferredStaffId,
@@ -63,6 +65,7 @@ export function BookingForm({
   services: PublicService[];
   timeZone: string;
   today: string;
+  maximumBookingAdvanceDays: number;
   assistantConfigured: boolean;
   initialServiceId?: string;
   preferredStaffId?: string;
@@ -102,7 +105,13 @@ export function BookingForm({
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok) {
-          throw new Error("No pudimos consultar los espacios disponibles.");
+          const errorSchema = z.strictObject({ error: z.string() });
+          const parsedError = errorSchema.safeParse(body);
+          throw new Error(
+            parsedError.success
+              ? parsedError.data.error
+              : "No pudimos consultar los espacios disponibles.",
+          );
         }
         const parsed = availabilityResponseSchema.safeParse(body);
         if (!parsed.success) {
@@ -254,6 +263,7 @@ export function BookingForm({
           <input
             className="auth-input"
             min={today}
+            max={addDaysToLocalDate(today, maximumBookingAdvanceDays)}
             onChange={(event) => {
               setSelectedSlotKey("");
               setAvailabilityError(null);
@@ -264,6 +274,10 @@ export function BookingForm({
             type="date"
             value={date}
           />
+          <span className="block text-xs font-normal text-[#52645d]">
+            Puedes reservar hasta {maximumBookingAdvanceDays} dÃ­as de
+            anticipaciÃ³n.
+          </span>
         </label>
 
         {initialPreferredStaffId && (

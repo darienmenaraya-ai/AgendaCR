@@ -21,7 +21,7 @@ import {
 } from "@/features/appointments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { readFormData } from "@/lib/untrusted-input";
-import { hasPostgresCode } from "@/lib/postgres-errors";
+import { hasPostgresCode, hasPostgresConstraint } from "@/lib/postgres-errors";
 import { notifyWaitlistForReleasedSlot } from "@/features/waitlist/notifications";
 import {
   calculatePromotionDiscount,
@@ -138,6 +138,12 @@ export async function createAppointmentAction(
     });
 
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite reservar hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return { error: "El servicio ya no está disponible.", success: null };
     }
 
@@ -274,6 +280,13 @@ export async function createAppointmentAction(
       success: `Solicitud enviada. El negocio debe confirmar tu cita. Total registrado: ${new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC", maximumFractionDigits: 0 }).format(totalPriceCrc)}.`,
     };
   } catch (error) {
+    if (hasPostgresConstraint(error, "appointments_client_active_limit")) {
+      return {
+        error:
+          "Ya tienes 20 citas futuras activas. Cancela una cita antes de reservar otra.",
+        success: null,
+      };
+    }
     if (hasPostgresCode(error, "23P01")) {
       return {
         error: "Ese horario acaba de ser reservado. Elige otro espacio.",
@@ -678,6 +691,12 @@ export async function rescheduleMyAppointmentAction(
       date: localDate,
     });
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite reservar hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return { error: "El servicio ya no está disponible.", success: null };
     }
     const selectedSlot = availability.slots.find(

@@ -42,6 +42,21 @@ export function getWeekdayForLocalDate(date: string): number {
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
 }
 
+export function addDaysToLocalDate(date: string, days: number): string {
+  if (!Number.isInteger(days)) {
+    throw new Error("La cantidad de días debe ser un número entero.");
+  }
+  const parts = parseLocalDate(date);
+  const result = new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day + days),
+  );
+  return [
+    result.getUTCFullYear(),
+    String(result.getUTCMonth() + 1).padStart(2, "0"),
+    String(result.getUTCDate()).padStart(2, "0"),
+  ].join("-");
+}
+
 export function getLocalDateForInstant(
   date: Date,
   timeZone: string,

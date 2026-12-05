@@ -95,6 +95,12 @@ export async function joinWaitlistAction(
       date: parsed.data.preferredDate,
     });
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite solicitar lista de espera hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return {
         error: "No pudimos consultar ese día. Inténtalo de nuevo.",
         success: null,
