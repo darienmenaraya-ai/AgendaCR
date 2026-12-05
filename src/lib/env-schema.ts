@@ -61,6 +61,31 @@ const serverEnvironmentSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   })
   .superRefine((environment, context) => {
+    const databaseUrls = [
+      ["DATABASE_URL", environment.DATABASE_URL],
+      ["DATABASE_URL_UNPOOLED", environment.DATABASE_URL_UNPOOLED],
+      ["DATABASE_TEST_URL", environment.DATABASE_TEST_URL],
+      ["DATABASE_DEMO_URL", environment.DATABASE_DEMO_URL],
+    ] as const;
+
+    for (const [key, value] of databaseUrls) {
+      if (!value) continue;
+
+      const url = new URL(value);
+      if (
+        url.hostname.endsWith(".neon.tech") &&
+        !["require", "verify-full"].includes(
+          url.searchParams.get("sslmode") ?? "",
+        )
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: [key],
+          message: "debe exigir TLS con sslmode=require o sslmode=verify-full",
+        });
+      }
+    }
+
     const applicationDatabaseUrl = new URL(environment.DATABASE_URL);
     const migrationDatabaseUrl = environment.DATABASE_URL_UNPOOLED
       ? new URL(environment.DATABASE_URL_UNPOOLED)
