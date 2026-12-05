@@ -12,16 +12,19 @@ const MAX_REMINDERS_PER_RUN = 200;
 const CONCURRENCY = 10;
 
 export async function GET(request: Request) {
+  const json = (body: object, status = 200) =>
+    Response.json(body, {
+      status,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+
   const cronSecret = process.env.CRON_SECRET;
   if (!hasValidCronAuthorization(request, cronSecret)) {
-    return Response.json({ error: "No autorizado." }, { status: 401 });
+    return json({ error: "No autorizado." }, 401);
   }
 
   if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-    return Response.json(
-      { error: "Configura Resend para enviar recordatorios." },
-      { status: 503 },
-    );
+    return json({ error: "Configura Resend para enviar recordatorios." }, 503);
   }
 
   try {
@@ -61,28 +64,32 @@ export async function GET(request: Request) {
       .orderBy(appointments.startsAt)
       .limit(MAX_REMINDERS_PER_RUN);
 
+    let remindersAccepted = 0;
     for (
       let index = 0;
       index < appointmentsToRemind.length;
       index += CONCURRENCY
     ) {
       const batch = appointmentsToRemind.slice(index, index + CONCURRENCY);
-      await Promise.all(
+      const results = await Promise.all(
         batch.map((appointment) =>
           sendAppointmentReminderNotification(appointment),
         ),
       );
+      remindersAccepted += results.filter(Boolean).length;
     }
 
-    return Response.json({ remindersProcessed: appointmentsToRemind.length });
+    const remindersAttempted = appointmentsToRemind.length;
+    const remindersFailed = remindersAttempted - remindersAccepted;
+    return json(
+      { remindersAttempted, remindersAccepted, remindersFailed },
+      remindersFailed > 0 ? 502 : 200,
+    );
   } catch (error) {
     logServerError(
       "No se pudieron procesar los recordatorios de citas.",
       error,
     );
-    return Response.json(
-      { error: "No pudimos procesar los recordatorios." },
-      { status: 500 },
-    );
+    return json({ error: "No pudimos procesar los recordatorios." }, 500);
   }
 }

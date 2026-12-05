@@ -49,3 +49,8 @@ jobs:
 
       - name: Run browser smoke tests
         run: npm run test:e2e
+        env:
+          # Valores ficticios: los smoke tests no escriben en la base de datos.
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/agendacr_ci
+          BETTER_AUTH_SECRET: ci-only-not-a-secret-for-browser-smoke-tests-000000000000
+          BETTER_AUTH_URL: http://localhost:3000

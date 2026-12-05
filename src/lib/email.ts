@@ -243,8 +243,8 @@ export async function sendAppointmentRescheduledNotifications({
 
 export async function sendAppointmentReminderNotification(
   context: AppointmentEmailContext & { clientEmail: string },
-): Promise<void> {
-  await sendSafely({
+): Promise<boolean> {
+  return sendSafely({
     to: context.clientEmail,
     subject: `Recordatorio de tu cita · ${context.businessName}`,
     idempotencyKey: `appointment/${context.appointmentId}/reminder/24h/client`,
