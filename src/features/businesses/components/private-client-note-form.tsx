@@ -37,13 +37,17 @@ export function PrivateClientNoteForm({
         <label className="block space-y-2 text-sm font-medium">
           <span>Solo tú y el equipo de este negocio pueden ver esta nota.</span>
           <textarea
+            aria-describedby="private-client-note-privacy"
             className="auth-input min-h-24 resize-y"
             defaultValue={note ?? ""}
             maxLength={1000}
             name="note"
             placeholder="Preferencias, indicaciones o detalles útiles para próximas visitas."
           />
-          <span className="block text-xs font-normal text-[#8a5b18]">
+          <span
+            className="block text-xs font-normal text-[#8a5b18]"
+            id="private-client-note-privacy"
+          >
             Guarda solo información necesaria. No incluyas datos médicos,
             financieros ni otra información sensible.
           </span>

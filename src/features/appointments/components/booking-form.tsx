@@ -421,12 +421,16 @@ export function BookingForm({
             <span className="font-normal text-[#52645d]">(opcional)</span>
           </span>
           <textarea
+            aria-describedby="booking-notes-privacy"
             className="auth-input h-24 resize-y py-3"
             maxLength={500}
             name="notes"
             placeholder="¿Hay algo que debamos saber?"
           />
-          <span className="block text-xs font-normal text-[#8a5b18]">
+          <span
+            className="block text-xs font-normal text-[#8a5b18]"
+            id="booking-notes-privacy"
+          >
             Escribe solo lo necesario para la cita. No incluyas datos médicos,
             financieros ni otra información sensible.
           </span>
