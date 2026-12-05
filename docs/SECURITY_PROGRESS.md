@@ -46,6 +46,8 @@
 
 La limpieza oportunista elimina sesiones y verificaciones vencidas, contadores antiguos e invitaciones vencidas hace más de 90 días, con tope de 500 filas por tabla y errores no bloqueantes. Los índices de expiración se aplicaron solo a Neon de pruebas. El endpoint de recordatorios responde `private, no-store`, informa intentos, aceptaciones de Resend y fallos, y devuelve un estado de error si Resend rechaza uno o más correos. Cada recordatorio conserva una clave de idempotencia estable para evitar duplicados del proveedor; todavía no existe una cola persistente de reintentos, por lo que una falla prolongada de Resend puede dejar un recordatorio sin enviar.
 
+Las páginas de invitación usan una URL con un token bearer y muestran el negocio y el correo invitado. Se añade `Cache-Control: private, no-store` a esa ruta para que navegadores y caches intermediarios no conserven la respuesta.
+
 El workflow de CI proporciona valores locales ficticios de entorno exclusivamente al smoke test de navegador. Son suficientes para pasar la validación de inicio de Next y no contienen una credencial real ni una URL de Neon; las pruebas públicas interceptan las peticiones de autenticación y no dependen de una base de datos. En CI, Playwright inicia el servidor de producción después del paso de build; en local conserva `next dev`.
 
 La decisión de alcance para el portafolio está documentada en [DATA_RETENTION.md](DATA_RETENTION.md): no borrar citas, pagos ni notas automáticamente y usar datos ficticios. La eliminación integral de cuentas y el canal privado de solicitudes permanecen pendientes; antes de aceptar datos reales se debe diseñar transferencia/cierre de negocios y preservación o anonimización del historial.
