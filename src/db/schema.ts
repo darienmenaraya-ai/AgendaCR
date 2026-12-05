@@ -80,6 +80,7 @@ export const session = pgTable(
   (table) => [
     unique("sessions_token_unique").on(table.token),
     index("sessions_user_id_idx").on(table.userId),
+    index("sessions_expires_at_idx").on(table.expiresAt),
   ],
 );
 
@@ -121,16 +122,23 @@ export const verification = pgTable(
     createdAt: instant("created_at").notNull().defaultNow(),
     updatedAt: instant("updated_at").notNull().defaultNow(),
   },
-  (table) => [index("verifications_identifier_idx").on(table.identifier)],
+  (table) => [
+    index("verifications_identifier_idx").on(table.identifier),
+    index("verifications_expires_at_idx").on(table.expiresAt),
+  ],
 );
 
 // Shared by Better Auth and app limits so every server instance sees the same counters.
-export const rateLimit = pgTable("rate_limit", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  key: text("key").notNull().unique(),
-  count: bigint("count", { mode: "number" }).notNull(),
-  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
-});
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    key: text("key").notNull().unique(),
+    count: bigint("count", { mode: "number" }).notNull(),
+    lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+  },
+  (table) => [index("rate_limit_last_request_idx").on(table.lastRequest)],
+);
 
 export const businesses = pgTable(
   "businesses",
@@ -220,6 +228,7 @@ export const staffInvitations = pgTable(
       table.businessId,
       table.expiresAt,
     ),
+    index("staff_invitations_expires_at_idx").on(table.expiresAt),
     check(
       "staff_invitations_single_terminal_state_check",
       sql`NOT (${table.acceptedAt} IS NOT NULL AND ${table.revokedAt} IS NOT NULL)`,

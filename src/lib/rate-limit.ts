@@ -3,8 +3,10 @@ import "server-only";
 import { APIError } from "better-auth/api";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { logServerError } from "./safe-error-log";
+import { cleanupExpiredData } from "./expired-data-cleanup";
 
-import { lt, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -150,9 +152,12 @@ export async function checkRateLimit({
 
   // Keep identifiers from abandoned windows from accumulating indefinitely.
   if (Math.random() < 0.01) {
-    await db
-      .delete(rateLimit)
-      .where(lt(rateLimit.lastRequest, now - 24 * 60 * 60 * 1_000));
+    try {
+      await cleanupExpiredData(new Date(now));
+    } catch (error) {
+      // Expired-record cleanup is best effort and must not block a request.
+      logServerError("No se pudieron limpiar registros vencidos.", error);
+    }
   }
 
   return evaluateRateLimit({

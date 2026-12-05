@@ -284,8 +284,14 @@ export function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
             <p className="mt-10 text-center text-xs leading-5 text-[#52645d]">
-              Al continuar, aceptas nuestros términos de servicio y política de
-              privacidad.
+              Antes de usar AgendaCR, lee nuestro{" "}
+              <Link
+                className="font-semibold text-[#34735e] underline underline-offset-2"
+                href="/privacidad"
+              >
+                aviso de privacidad
+              </Link>
+              .
             </p>
           </div>
         </section>
