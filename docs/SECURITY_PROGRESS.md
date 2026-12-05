@@ -91,7 +91,7 @@ La rama `production` tiene `neondb_owner` para migraciones y `agendacr_runtime` 
 
 - S3.4: en el primer despliegue HTTPS, confirmar que la cookie incluye el atributo `Secure`; no compartir su valor.
 
-- S3.3: no hay acción manual ahora. Al desplegar en Vercel, confirmar que `VERCEL` está activo y que Better Auth recibe `x-vercel-forwarded-for` como IP del cliente.
+- S3.3: el limitador de disponibilidad y Better Auth usan `x-vercel-forwarded-for` en Vercel; en desarrollo local se usa `x-forwarded-for`. Al desplegar, confirmar que `VERCEL` está activo y que el valor corresponde a la IP del cliente.
 
 - No hay una acción manual requerida para S0.2.
 - S1.5: rotación manual de Neon y `BETTER_AUTH_SECRET` confirmada por el desarrollador. No compartir esos valores por chat ni Git.

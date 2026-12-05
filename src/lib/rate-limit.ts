@@ -103,10 +103,15 @@ export function evaluateRateLimit({
   };
 }
 
-/** Use the last proxy-added address; do not persist raw IP addresses. */
+/** Use the platform-provided address; never persist raw IP addresses. */
 export function getRequestIdentifier(headers: Headers): string {
-  const forwardedFor = headers.get("x-forwarded-for");
-  const candidate = forwardedFor?.split(",").at(-1)?.trim();
+  const isVercel = Boolean(process.env.VERCEL);
+  const forwardedFor = headers.get(
+    isVercel ? "x-vercel-forwarded-for" : "x-forwarded-for",
+  );
+  const candidate = isVercel
+    ? forwardedFor?.trim()
+    : forwardedFor?.split(",").at(-1)?.trim();
   if (candidate && isIP(candidate)) return candidate;
 
   return "unknown";
