@@ -86,16 +86,19 @@ export async function GET(request: Request) {
       );
     }
 
-    return Response.json({
-      date: parsed.data.date,
-      timeZone: result.timeZone,
-      slots: result.slots.map(({ staffId, staffName, startsAt, endsAt }) => ({
-        staffId,
-        staffName,
-        startsAt: startsAt.toISOString(),
-        endsAt: endsAt.toISOString(),
-      })),
-    });
+    return Response.json(
+      {
+        date: parsed.data.date,
+        timeZone: result.timeZone,
+        slots: result.slots.map(({ staffId, staffName, startsAt, endsAt }) => ({
+          staffId,
+          staffName,
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     logServerError("No se pudo calcular la disponibilidad.", error);
     return Response.json(

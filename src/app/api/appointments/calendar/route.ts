@@ -148,6 +148,7 @@ export async function GET(request: Request) {
         start: appointment.start.toISOString(),
         end: appointment.end.toISOString(),
       })),
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
     logServerError("No se pudo consultar el calendario de citas.", error);

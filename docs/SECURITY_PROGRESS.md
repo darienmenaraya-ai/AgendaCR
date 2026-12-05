@@ -42,7 +42,9 @@
 
 ### Actualización S7.4 — minimización y ciclo de vida
 
-`logServerError` evita registrar mensajes y causas potencialmente sensibles; su prueba confirma que no imprime un correo incluido en el error. La página `/privacidad` describe los datos y proveedores opcionales y advierte que la demo no debe recibir datos reales. Los formularios de nota para citas y notas privadas recuerdan limitarse a lo necesario y no introducir información médica, financiera u otra información sensible; la advertencia está asociada al campo para lectores de pantalla. La limpieza oportunista elimina sesiones y verificaciones vencidas, contadores antiguos e invitaciones vencidas hace más de 90 días, con tope de 500 filas por tabla y errores no bloqueantes. Los índices de expiración se aplicaron solo a Neon de pruebas.
+`logServerError` evita registrar mensajes y causas potencialmente sensibles; su prueba confirma que no imprime un correo incluido en el error. La página `/privacidad` describe los datos y proveedores opcionales y advierte que la demo no debe recibir datos reales. Los formularios de nota para citas y notas privadas recuerdan limitarse a lo necesario y no introducir información médica, financiera u otra información sensible; la advertencia está asociada al campo para lectores de pantalla. Las respuestas con citas del calendario y del asistente usan `Cache-Control: private, no-store`; disponibilidad envía `Cache-Control: no-store` para evitar servir horarios obsoletos.
+
+La limpieza oportunista elimina sesiones y verificaciones vencidas, contadores antiguos e invitaciones vencidas hace más de 90 días, con tope de 500 filas por tabla y errores no bloqueantes. Los índices de expiración se aplicaron solo a Neon de pruebas.
 
 La decisión de alcance para el portafolio está documentada en [DATA_RETENTION.md](DATA_RETENTION.md): no borrar citas, pagos ni notas automáticamente y usar datos ficticios. La eliminación integral de cuentas y el canal privado de solicitudes permanecen pendientes; antes de aceptar datos reales se debe diseñar transferencia/cierre de negocios y preservación o anonimización del historial.
 

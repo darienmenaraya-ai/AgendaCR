@@ -203,7 +203,10 @@ export async function POST(request: Request) {
       providerOptions: { openai: { store: false } },
     });
 
-    return Response.json({ answer: result.text });
+    return Response.json(
+      { answer: result.text },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     logServerError("Falló la respuesta del asistente de reservas.", error);
     return Response.json(
