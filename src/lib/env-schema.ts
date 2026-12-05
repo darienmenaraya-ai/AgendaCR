@@ -61,6 +61,33 @@ const serverEnvironmentSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   })
   .superRefine((environment, context) => {
+    const applicationDatabaseUrl = new URL(environment.DATABASE_URL);
+    const migrationDatabaseUrl = environment.DATABASE_URL_UNPOOLED
+      ? new URL(environment.DATABASE_URL_UNPOOLED)
+      : undefined;
+
+    if (
+      applicationDatabaseUrl.hostname.endsWith(".neon.tech") &&
+      applicationDatabaseUrl.username === "neondb_owner"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL"],
+        message: "debe usar el rol limitado de la aplicación, no neondb_owner",
+      });
+    }
+
+    if (
+      migrationDatabaseUrl &&
+      applicationDatabaseUrl.username === migrationDatabaseUrl.username
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL_UNPOOLED"],
+        message: "debe usar un rol distinto al de la conexión de la aplicación",
+      });
+    }
+
     const authUrl = new URL(environment.BETTER_AUTH_URL);
     const isLocalHttp =
       authUrl.protocol === "http:" &&
