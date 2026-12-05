@@ -426,6 +426,10 @@ export function BookingForm({
             name="notes"
             placeholder="¿Hay algo que debamos saber?"
           />
+          <span className="block text-xs font-normal text-[#8a5b18]">
+            Escribe solo lo necesario para la cita. No incluyas datos médicos,
+            financieros ni otra información sensible.
+          </span>
         </label>
 
         {state.error && (

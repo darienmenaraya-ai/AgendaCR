@@ -43,6 +43,10 @@ export function PrivateClientNoteForm({
             name="note"
             placeholder="Preferencias, indicaciones o detalles útiles para próximas visitas."
           />
+          <span className="block text-xs font-normal text-[#8a5b18]">
+            Guarda solo información necesaria. No incluyas datos médicos,
+            financieros ni otra información sensible.
+          </span>
           <span className="block text-xs font-normal text-[#52645d]">
             Si lo dejas vacío y guardas, se eliminará la nota.
           </span>
