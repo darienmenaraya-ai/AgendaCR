@@ -91,6 +91,8 @@ La rama `production` tiene `neondb_owner` para migraciones y `agendacr_runtime` 
 
 - S3.4: en el primer despliegue HTTPS, confirmar que la cookie incluye el atributo `Secure`; no compartir su valor.
 
+- S6.1: `next.config.ts` emite HSTS por un año solo en producción cuando `BETTER_AUTH_URL` usa HTTPS. Después del despliegue, confirmar que la respuesta incluye `Strict-Transport-Security`.
+
 - S3.3: el limitador de disponibilidad y Better Auth usan `x-vercel-forwarded-for` en Vercel; en desarrollo local se usa `x-forwarded-for`. Al desplegar, confirmar que `VERCEL` está activo y que el valor corresponde a la IP del cliente.
 
 - No hay una acción manual requerida para S0.2.

@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
 const isDevelopment = process.env.NODE_ENV === "development";
+const usesHttpsInProduction = (() => {
+  if (process.env.NODE_ENV !== "production" || !process.env.BETTER_AUTH_URL) {
+    return false;
+  }
+
+  try {
+    return new URL(process.env.BETTER_AUTH_URL).protocol === "https:";
+  } catch {
+    return false;
+  }
+})();
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
@@ -36,6 +47,14 @@ const nextConfig: NextConfig = {
             value:
               "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
+          ...(usesHttpsInProduction
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000",
+                },
+              ]
+            : []),
           {
             key: "Content-Security-Policy",
             value: contentSecurityPolicy,
