@@ -94,6 +94,12 @@ El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea siete negocios fic
 
 Para Vercel, configura `DATABASE_URL` con la conexión agrupada del proyecto demo y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción o pruebas. La aplicación pública permite recorrer el directorio y el perfil; las reservas siguen requiriendo una cuenta de cliente.
 
+### Alcance de la demo de portafolio
+
+AgendaCR se publicará con la URL `*.vercel.app`; no necesita dominio propio. Resend y el asistente de IA quedan fuera de esta entrega: no agregues `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni `AI_API_KEY` a Vercel. El registro y las reservas funcionan sin correo; las invitaciones se pueden compartir desde el panel. Sin `AI_API_KEY`, el asistente no aparece y no genera consumo de API. La demo usa únicamente la base Neon separada y los datos ficticios descritos arriba.
+
+Para la configuración inicial de Vercel, agrega `DATABASE_URL` (conexión agrupada del proyecto Neon demo), un `BETTER_AUTH_SECRET` nuevo y `BETTER_AUTH_URL` con la URL `vercel.app` asignada al proyecto. Si la URL cambia, actualiza `BETTER_AUTH_URL` y vuelve a desplegar. No agregues las URLs de producción, pruebas ni la clave de OpenAI.
+
 ## Flujo disponible
 
 1. Crea una cuenta en `/registro`.
@@ -152,7 +158,7 @@ flowchart TD
 - Los servicios se desactivan para conservar el historial relacionado con citas anteriores.
 - `npm run email:test` comprueba la API de Resend con `onboarding@resend.dev` y `delivered@resend.dev`. Es una simulación para desarrollo; no envía mensajes a clientes ni verifica una cuenta real.
 - Las notificaciones de solicitud, confirmación, cancelación y reprogramación usan Resend si se configuran `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. Si faltan, las citas siguen funcionando sin enviar correos.
-- El recordatorio automático se ejecuta cada hora en Vercel y busca citas confirmadas para dentro de 24 horas. Configura `CRON_SECRET` en Vercel para proteger el endpoint del cron.
+- Los recordatorios por correo requieren Resend. La demo de portafolio no programa el cron ni envía correos; así evita ejecuciones inútiles sin `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. El endpoint conserva su autorización para una futura activación.
 - Al configurar `RESEND_API_KEY` y `RESEND_FROM_EMAIL`, Better Auth exige verificar el correo al registrarse y vuelve a solicitar un enlace si una persona intenta iniciar sesión sin verificarlo. El enlace vence en una hora y, al abrirlo, la cuenta inicia sesión automáticamente. Sin las credenciales de Resend, la verificación queda desactivada para que el desarrollo local siga funcionando. Para enviar invitaciones del equipo, configura esas mismas variables; si faltan, el enlace se puede compartir manualmente.
 
 - El texto secundario del tema mantiene contraste suficiente sobre superficies claras, los cambios de disponibilidad se anuncian a lectores de pantalla y el calendario usa una lista semanal en pantallas estrechas.
@@ -203,4 +209,4 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 | `AI_API_KEY`            | No                    | Clave de API de OpenAI para el asistente de reservas                                    |
 | `AI_MODEL`              | No                    | Modelo de OpenAI; por defecto `gpt-4.1-mini`                                            |
 
-El asistente de reservas aparece en los perfiles públicos cuando la persona inició sesión y `AI_API_KEY` está configurada. Usa el servicio y la fecha elegidos para consultar disponibilidad, sugiere horarios confirmados por AgendaCR y nunca crea ni confirma citas. La solicitud final sigue pasando por el formulario y las validaciones habituales. Las consultas se limitan a 8 cada 10 minutos y 20 al día por cuenta, además de 60 cada 24 horas para todo el proyecto; cada respuesta se limita a 350 tokens. Para activarlo, crea una clave de API de OpenAI (la clave de Resend es solo para correos) y agrega `AI_API_KEY=...` a `.env.local`. Opcionalmente, configura `AI_MODEL`.
+El asistente de reservas es opcional y queda desactivado en la demo de portafolio para evitar consumo de API. No configures `AI_API_KEY` ni `AI_MODEL` en Vercel. Si en el futuro decides activarlo, requiere una clave con cuota disponible y aplicará los límites de solicitudes documentados en el código.
