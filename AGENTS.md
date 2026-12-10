@@ -240,13 +240,13 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Perfiles públicos por negocio (`/[slug]`) con SEO básico
 - [x] Dashboard de métricas
 - [x] Enlace de WhatsApp
-- [x] Negocios favoritos por cuenta (código y migración aplicados a la rama de pruebas; pendiente migrar producción al cierre)
-- [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a pruebas)
-- [x] Lista de espera por servicio y fecha (migración aplicada a pruebas; los avisos automáticos requieren Resend)
-- [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a pruebas)
+- [x] Negocios favoritos por cuenta (código y migración aplicados a Neon principal, pruebas y demo)
+- [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a Neon principal, pruebas y demo)
+- [x] Lista de espera por servicio y fecha (migración aplicada a Neon principal, pruebas y demo; los avisos automáticos requieren Resend)
+- [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a Neon principal, pruebas y demo)
 - [x] Directorio privado de clientes por negocio con búsqueda y resumen de visitas
-- [x] Códigos de descuento por negocio con precio histórico guardado en cada cita (migración aplicada a pruebas)
-- [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a pruebas)
+- [x] Códigos de descuento por negocio con precio histórico guardado en cada cita (migración aplicada a Neon principal, pruebas y demo)
+- [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a Neon principal, pruebas y demo)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
 - [x] README final con capturas, diagrama y "decisiones técnicas"

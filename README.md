@@ -81,7 +81,7 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
 ## Base de demostración y datos ficticios
 
-La versión pública del portafolio debe usar una base Neon nueva y exclusiva. Crea un proyecto vacío para demo; no lo hagas como una rama que copie los datos de producción. En `.env.local`, pega la conexión directa (sin pooling) en `DATABASE_DEMO_URL`. Para correr la app localmente, usa en `DATABASE_URL` la conexión agrupada (pooling activado) del mismo proyecto demo. El comando de migración comprueba que el endpoint sea distinto de producción y pruebas, y guarda su registro en el esquema `drizzle_demo`.
+La versión pública del portafolio usa una base Neon exclusiva, separada de tus datos actuales. En `.env.local`, `DATABASE_DEMO_URL` contiene la conexión directa con permisos de migración y `DATABASE_DEMO_RUNTIME_URL` la conexión agrupada de la aplicación usando el rol limitado `agendacr_runtime`. Las migraciones comprueban que el endpoint demo no sea el de producción ni el de pruebas y registran su historial en el esquema `drizzle_demo`.
 
 Aplica el esquema y carga el negocio de muestra:
 
@@ -92,7 +92,7 @@ npm run db:seed:demo
 
 El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea siete negocios ficticios: Estudio Brisa, Loto Estética, Clínica Sonrisa, Canchas Horizonte, Ruta Verde Taller, Amanecer Yoga y Patitas Veterinaria. Cada uno incluye servicios con precios de ejemplo, profesionales, horarios, citas pasadas, reseñas en cantidades y calificaciones variadas (máximo ocho por negocio) y una promoción. Sus enlaces son `/agendacr-demo-estudio-brisa`, `/agendacr-demo-loto-estetica`, `/agendacr-demo-clinica-sonrisa`, `/agendacr-demo-canchas-horizonte`, `/agendacr-demo-ruta-verde`, `/agendacr-demo-amanecer-yoga` y `/agendacr-demo-patitas-veterinaria`. Los perfiles usan direcciones `.invalid`, no tienen contraseñas ni cuentas de acceso y no contienen datos reales.
 
-Para Vercel, configura `DATABASE_URL` con la conexión agrupada del proyecto demo y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción o pruebas. La aplicación pública permite recorrer el directorio y el perfil; las reservas siguen requiriendo una cuenta de cliente.
+Para Vercel, configura `DATABASE_URL` con el valor de `DATABASE_DEMO_RUNTIME_URL` y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción, migración o pruebas. Los visitantes pueden registrarse, administrar negocios y reservar citas; el contenido inicial es ficticio.
 
 ### Alcance de la demo de portafolio
 
@@ -194,19 +194,20 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 
 ## Variables de entorno
 
-| Variable                | Requerida             | Descripción                                                                             |
-| ----------------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Sí                    | Cadena agrupada de Neon usando el rol limitado `agendacr_runtime` para la aplicación    |
-| `DATABASE_URL_UNPOOLED` | Sí                    | Cadena directa de Neon usando `neondb_owner`, solo para migraciones de Drizzle          |
-| `DATABASE_TEST_URL`     | Solo pruebas DB       | Cadena de una rama Neon aislada para `npm run test:db`                                  |
-| `DATABASE_DEMO_URL`     | Solo preparación demo | Conexión directa a un proyecto Neon vacío, usada por `db:migrate:demo` y `db:seed:demo` |
-| `BETTER_AUTH_SECRET`    | Sí                    | Clave aleatoria de al menos 32 caracteres                                               |
-| `BETTER_AUTH_URL`       | Sí                    | URL base de la aplicación; localmente `http://localhost:3000`                           |
-| `APP_TIMEZONE`          | No                    | Zona horaria predeterminada, `America/Costa_Rica`                                       |
-| `RESEND_API_KEY`        | No                    | Clave de Resend para notificaciones de citas                                            |
-| `RESEND_FROM_EMAIL`     | No                    | Remitente autorizado en Resend, por ejemplo `AgendaCR <citas@tu-dominio.com>`           |
-| `CRON_SECRET`           | No                    | Secreto aleatorio para autenticar el cron de recordatorios                              |
-| `AI_API_KEY`            | No                    | Clave de API de OpenAI para el asistente de reservas                                    |
-| `AI_MODEL`              | No                    | Modelo de OpenAI; por defecto `gpt-4.1-mini`                                            |
+| Variable                    | Requerida             | Descripción                                                                           |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Sí                    | Conexión agrupada de aplicación con `agendacr_runtime`                                |
+| `DATABASE_URL_UNPOOLED`     | Sí                    | Conexión directa con `neondb_owner`, solo para migraciones de Drizzle                 |
+| `DATABASE_TEST_URL`         | Solo pruebas DB       | Conexión de una rama Neon aislada para `npm run test:db`                              |
+| `DATABASE_DEMO_URL`         | Solo preparación demo | Conexión directa de migraciones y carga de datos demo                                 |
+| `DATABASE_DEMO_RUNTIME_URL` | Solo Vercel demo      | Conexión agrupada de AgendaCR Demo para copiar como `DATABASE_URL` en Vercel          |
+| `BETTER_AUTH_SECRET`        | Sí                    | Clave aleatoria de al menos 32 caracteres                                             |
+| `BETTER_AUTH_URL`           | Sí                    | URL base de la aplicación; localmente `http://localhost:3000`                         |
+| `APP_TIMEZONE`              | No                    | Zona horaria predeterminada, `America/Costa_Rica`                                     |
+| `RESEND_API_KEY`            | No                    | Clave de Resend para notificaciones de citas                                          |
+| `RESEND_FROM_EMAIL`         | No                    | Remitente autorizado en Resend                                                        |
+| `CRON_SECRET`               | No                    | Secreto para autenticar el cron de recordatorios, desactivado en el despliegue actual |
+| `AI_API_KEY`                | No                    | Clave de API para habilitar el asistente de reservas                                  |
+| `AI_MODEL`                  | No                    | Modelo de IA opcional                                                                 |
 
 El asistente de reservas es opcional y queda desactivado en la demo de portafolio para evitar consumo de API. No configures `AI_API_KEY` ni `AI_MODEL` en Vercel. Si en el futuro decides activarlo, requiere una clave con cuota disponible y aplicará los límites de solicitudes documentados en el código.
