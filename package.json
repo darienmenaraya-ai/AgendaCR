@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "drizzle-kit generate",
+    "deploy:check": "node scripts/check-demo-deployment.mjs",
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:test": "drizzle-kit migrate --config=drizzle.test.config.ts",
     "db:migrate:demo": "drizzle-kit migrate --config=drizzle.demo.config.ts",

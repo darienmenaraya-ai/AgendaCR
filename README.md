@@ -100,6 +100,8 @@ AgendaCR se publicará con la URL `*.vercel.app`; no necesita dominio propio. Re
 
 Para la configuración inicial de Vercel, usa **Node.js 24.x**. En los entornos **Production** y **Preview**, configura `DATABASE_URL` con la conexión agrupada del proyecto Neon Demo y `BETTER_AUTH_URL` con la URL `vercel.app` de producción. Configura un `BETTER_AUTH_SECRET` estable para Preview y otro distinto para Production. No agregues las URLs de AgendaCR principal, migraciones, pruebas ni la clave de OpenAI.
 
+Antes de configurar Vercel, ejecuta `npm run deploy:check` en la terminal de VS Code. Es una comprobación de solo lectura que conecta con `DATABASE_DEMO_RUNTIME_URL` y confirma el rol de permisos limitados, la separación de ramas, los negocios ficticios y las protecciones SQL. La comprobación no muestra las URLs ni cambia datos; si algo falta, indica qué configuración revisar.
+
 Activa **Automatically expose System Environment Variables** en la configuración de Vercel. AgendaCR usa los hosts del despliegue que Vercel asigna para construir enlaces correctos en previews y permitir Better Auth solo desde el URL exacto del despliegue y el host de producción configurado. No se confía en cualquier subdominio `vercel.app`. Los despliegues Preview y Production usan la base Neon Demo; crea y prueba datos ficticios únicamente en esa base. Cambiar variables de entorno requiere crear un nuevo despliegue.
 
 ## Flujo disponible
