@@ -49,7 +49,7 @@ export async function createBusinessReviewAction(
     const { db } = await import("@/db");
     const { appointments, businesses, businessReviews } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [appointment] = await db
       .select({ id: appointments.id, slug: businesses.slug })
       .from(appointments)
@@ -59,6 +59,7 @@ export async function createBusinessReviewAction(
           eq(appointments.id, parsed.data.appointmentId),
           eq(appointments.clientId, session.user.id),
           eq(appointments.status, "completed"),
+          isNull(businesses.archivedAt),
         ),
       )
       .limit(1);

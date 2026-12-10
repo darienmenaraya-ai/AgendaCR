@@ -5,7 +5,8 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidad",
-  description: "Información sobre los datos que usa AgendaCR en su demo.",
+  description:
+    "Información sobre los datos que AgendaCR procesa y cómo se eliminan.",
   robots: { index: true, follow: true },
 };
 
@@ -34,17 +35,16 @@ export default function PrivacyNoticePage() {
               Aviso de privacidad
             </h1>
             <p className="mt-3 text-sm text-[#64766f]">
-              Actualizado el 4 de diciembre de 2026
+              Actualizado el 10 de diciembre de 2026
             </p>
           </div>
 
           <section className="rounded-xl border border-[#ead9a6] bg-[#fff9e8] p-4 text-sm leading-6 text-[#574b2d]">
-            AgendaCR es un proyecto de portafolio en desarrollo. Usa datos
-            ficticios para explorar la demostración. No ingreses datos reales de
-            clientes, contraseñas que uses en otros sitios, información médica,
-            referencias reales de SINPE ni otra información confidencial. La
-            aplicación todavía no ofrece eliminación de cuentas ni un canal
-            dedicado para solicitudes de privacidad.
+            AgendaCR es un proyecto de portafolio con funciones interactivas y
+            una base de datos compartida para demostración. No está operado como
+            un servicio comercial ni ofrece garantías de disponibilidad. Evita
+            reutilizar contraseñas o escribir información médica, financiera o
+            especialmente sensible en notas y referencias de pago.
           </section>
 
           <section className="space-y-3">
@@ -108,23 +108,25 @@ export default function PrivacyNoticePage() {
               Las sesiones duran hasta siete días y los enlaces de verificación
               una hora. El sistema limpia de forma gradual sesiones y
               verificaciones vencidas, contadores de abuso con más de 24 horas e
-              invitaciones vencidas hace más de 90 días. Las citas, notas
-              privadas, reseñas y registros manuales de pagos no tienen todavía
-              un plazo automático de eliminación. Tampoco existe una acción para
-              borrar una cuenta completa; por eso la demo no debe usarse para
-              gestionar información real.
+              invitaciones vencidas hace más de 90 días. Desde el panel, una
+              persona puede eliminar su cuenta confirmando su contraseña. La
+              aplicación revoca sus sesiones y credenciales, borra sus datos
+              privados y cancela sus citas futuras. Si era propietaria, cierra y
+              oculta sus negocios y cancela sus citas futuras. El historial
+              necesario para conservar la integridad de citas y pagos permanece
+              anonimizado; las referencias de pago se sustituyen y las notas
+              privadas se eliminan.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">Alcance actual</h2>
             <p className="leading-7 text-[#52645d]">
-              Este aviso describe el comportamiento técnico del prototipo y no
-              afirma cumplimiento legal ni sustituye asesoría profesional. Antes
-              de aceptar datos de clientes reales, el responsable del despliegue
-              deberá definir un canal de contacto, revisar los periodos de
-              conservación y habilitar un proceso de acceso, corrección y
-              eliminación de datos.
+              Este aviso describe el comportamiento técnico del proyecto y no
+              afirma cumplimiento legal ni sustituye asesoría profesional. La
+              base de datos de demostración puede ser reiniciada o modificada
+              durante el desarrollo, por lo que no debe usarse como archivo
+              comercial de largo plazo.
             </p>
           </section>
         </article>

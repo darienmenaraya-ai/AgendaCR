@@ -167,8 +167,8 @@ Toda consulta que toque datos de un negocio debe filtrar por `business_id` y com
 
 | Tabla | Campos principales |
 |---|---|
-| `users` | id, name, email, role, created_at |
-| `businesses` | id, owner_id, name, slug (único), timezone, phone, whatsapp, created_at |
+| `users` | id, name, email, role, deleted_at, created_at |
+| `businesses` | id, owner_id, name, slug (único), timezone, phone, whatsapp, archived_at, created_at |
 | `services` | id, business_id, name, duration_minutes, price_crc, active |
 | `staff` | id, business_id, user_id, display_name, active |
 | `staff_services` | staff_id, service_id |
@@ -249,6 +249,7 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a Neon principal, pruebas y demo)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
+- [x] Eliminación de cuenta con reautenticación, revocación de sesiones, cierre de negocios propios y anonimización del historial (migración aplicada a Neon principal, pruebas y demo)
 - [x] README final con capturas, diagrama y "decisiones técnicas"
 
 ---
@@ -275,6 +276,7 @@ La integración está preparada, pero el asistente no es requisito para terminar
 - [x] Pruebas de la lógica de disponibilidad
 - [x] Prueba de concurrencia: dos reservas simultáneas del mismo horario, solo una gana
 - [x] Prueba end-to-end del flujo completo de reserva (Playwright)
+- [ ] Verificar manualmente la eliminación de una cuenta ficticia y la preservación del historial anonimizado
 - [x] Accesibilidad básica (teclado, contraste, etiquetas)
 - [x] Diseño responsive revisado en móvil (páginas públicas, acceso, reservas y panel a 320 px)
 

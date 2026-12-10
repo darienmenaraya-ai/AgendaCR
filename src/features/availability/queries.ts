@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 
 import {
   calculateAvailability,
@@ -51,7 +51,7 @@ export async function findAvailableSlotsForService({
       maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
     })
     .from(businesses)
-    .where(eq(businesses.id, businessId))
+    .where(and(eq(businesses.id, businessId), isNull(businesses.archivedAt)))
     .limit(1);
 
   if (!business) return { status: "business-not-found" };

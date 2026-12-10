@@ -79,7 +79,7 @@ export async function createAppointmentAction(
     const startsAt = new Date(parsed.data.startsAt);
     const { db } = await import("@/db");
     const { businesses, staff, user } = await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({
         id: businesses.id,
@@ -90,7 +90,12 @@ export async function createAppointmentAction(
       })
       .from(businesses)
       .innerJoin(user, eq(businesses.ownerId, user.id))
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
 
     if (!business) {

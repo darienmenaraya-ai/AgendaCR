@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { and, asc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { z } from "zod";
 
@@ -127,13 +127,14 @@ async function BusinessesDirectoryList({
   const searchPattern = query ? `%${escapeLikeWildcards(query)}%` : null;
   const filters = searchPattern
     ? and(
+        isNull(businesses.archivedAt),
         eq(services.active, true),
         or(
           ilike(businesses.name, searchPattern),
           ilike(services.name, searchPattern),
         ),
       )
-    : eq(services.active, true);
+    : and(isNull(businesses.archivedAt), eq(services.active, true));
   const publicBusinesses = parsedSearch.success
     ? await db
         .selectDistinct({

@@ -155,11 +155,11 @@ export async function POST(request: Request) {
 
     const { db } = await import("@/db");
     const { businesses, services } = await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({ name: businesses.name })
       .from(businesses)
-      .where(eq(businesses.id, businessId))
+      .where(and(eq(businesses.id, businessId), isNull(businesses.archivedAt)))
       .limit(1);
     const [service] = await db
       .select({

@@ -57,6 +57,7 @@ export const user = pgTable(
     email: text("email").notNull(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    deletedAt: instant("deleted_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
     updatedAt: instant("updated_at").notNull().defaultNow(),
   },
@@ -161,6 +162,7 @@ export const businesses = pgTable(
       .default(2),
     phone: text("phone"),
     whatsapp: text("whatsapp"),
+    archivedAt: instant("archived_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
   (table) => [

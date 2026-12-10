@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { BookingForm } from "@/features/appointments/components/booking-form";
@@ -40,7 +40,7 @@ const getPublicBusiness = cache(async (slug: string) => {
       whatsapp: businesses.whatsapp,
     })
     .from(businesses)
-    .where(eq(businesses.slug, slug))
+    .where(and(eq(businesses.slug, slug), isNull(businesses.archivedAt)))
     .limit(1);
 
   return business ?? null;

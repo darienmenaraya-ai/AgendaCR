@@ -127,7 +127,7 @@ export async function updateBusinessAction(
 
     const { db } = await import("@/db");
     const { businesses } = await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const updated = await db
       .update(businesses)
       .set({
@@ -142,6 +142,7 @@ export async function updateBusinessAction(
         and(
           eq(businesses.id, parsed.data.businessId),
           eq(businesses.ownerId, session.user.id),
+          isNull(businesses.archivedAt),
         ),
       )
       .returning({ id: businesses.id, slug: businesses.slug });
@@ -209,11 +210,16 @@ export async function toggleBusinessFavoriteAction(
     const { db } = await import("@/db");
     const { businesses, businessFavorites, services } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({ id: businesses.id })
       .from(businesses)
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
 
     if (!business) {

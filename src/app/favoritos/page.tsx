@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { BusinessFavoriteButton } from "@/features/businesses/components/business-favorite-button";
@@ -42,7 +42,12 @@ async function FavoriteBusinesses() {
     })
     .from(businessFavorites)
     .innerJoin(businesses, eq(businessFavorites.businessId, businesses.id))
-    .where(eq(businessFavorites.userId, session.user.id))
+    .where(
+      and(
+        eq(businessFavorites.userId, session.user.id),
+        isNull(businesses.archivedAt),
+      ),
+    )
     .orderBy(desc(businessFavorites.createdAt));
   const activeBusinessIds = favorites.length
     ? await db

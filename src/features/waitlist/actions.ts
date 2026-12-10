@@ -56,7 +56,7 @@ export async function joinWaitlistAction(
     const { db } = await import("@/db");
     const { businesses, services, waitlistEntries } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({
         id: businesses.id,
@@ -64,7 +64,12 @@ export async function joinWaitlistAction(
         timeZone: businesses.timezone,
       })
       .from(businesses)
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
     if (!business)
       return { error: "No encontramos ese negocio.", success: null };

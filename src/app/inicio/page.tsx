@@ -20,6 +20,7 @@ import { DashboardMetrics } from "@/features/dashboard/components/dashboard-metr
 import { WaitlistPanel } from "@/features/waitlist/components/waitlist-panel";
 import { BusinessClientDirectory } from "@/features/businesses/components/business-client-directory";
 import { PromotionManager } from "@/features/promotions/components/promotion-manager";
+import { DeleteAccountForm } from "@/features/account/components/delete-account-form";
 
 export const metadata = {
   title: "Tu espacio",
@@ -61,7 +62,7 @@ async function AuthenticatedHome() {
     user,
     workingHours,
   } = await import("@/db/schema");
-  const { and, asc, desc, eq, gt, inArray, or, sql } =
+  const { and, asc, desc, eq, gt, inArray, isNull, or, sql } =
     await import("drizzle-orm");
   const currentTime = new Date();
   const ownedBusinesses = await db
@@ -78,7 +79,12 @@ async function AuthenticatedHome() {
       cancellationWindowHours: businesses.cancellationWindowHours,
     })
     .from(businesses)
-    .where(eq(businesses.ownerId, session.user.id));
+    .where(
+      and(
+        eq(businesses.ownerId, session.user.id),
+        isNull(businesses.archivedAt),
+      ),
+    );
   const businessMetrics = await getBusinessDashboardMetrics(
     session.user.id,
     currentTime,
@@ -857,6 +863,7 @@ async function AuthenticatedHome() {
             {session.user.email}
           </span>
         </p>
+        <DeleteAccountForm businessCount={ownedBusinesses.length} />
       </section>
     </main>
   );
