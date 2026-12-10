@@ -2,6 +2,7 @@ import { logServerError } from "./safe-error-log";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 type AppointmentEmailContext = {
   appointmentId: string;
@@ -421,10 +422,8 @@ function escapeHtml(value: string): string {
 }
 
 function getSafeEmailHref(value: string): string | null {
-  const baseUrl = process.env.BETTER_AUTH_URL;
-  if (!baseUrl) return null;
-
   try {
+    const baseUrl = getAppBaseUrl();
     const base = new URL(baseUrl);
     const href = new URL(value, base);
     if (

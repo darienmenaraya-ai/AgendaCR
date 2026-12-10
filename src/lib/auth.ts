@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { account, rateLimit, session, user, verification } from "@/db/schema";
 import { sendEmailVerificationNotification } from "@/lib/email";
 import { enforceSessionRevocationOnPasswordChange } from "@/lib/auth-security";
+import { getAppBaseUrl, getTrustedAppOrigins } from "@/lib/app-url";
 import {
   checkRateLimit,
   createAuthRateLimitError,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/rate-limit";
 
 const secret = process.env.BETTER_AUTH_SECRET;
-const baseURL = process.env.BETTER_AUTH_URL;
+const baseURL = getAppBaseUrl();
 const emailVerificationEnabled = Boolean(
   process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL,
 );
@@ -26,14 +27,10 @@ if (!secret || secret.length < 32) {
   throw new Error("BETTER_AUTH_SECRET debe tener al menos 32 caracteres.");
 }
 
-if (!baseURL) {
-  throw new Error("BETTER_AUTH_URL no está definida en el entorno.");
-}
-
 export const auth = betterAuth({
   appName: "AgendaCR",
   baseURL,
-  trustedOrigins: [new URL(baseURL).origin],
+  trustedOrigins: getTrustedAppOrigins(),
   secret,
   plugins: [
     haveIBeenPwned({

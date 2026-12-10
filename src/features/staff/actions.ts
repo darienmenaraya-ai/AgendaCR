@@ -16,6 +16,7 @@ import {
 import { sendStaffInvitationNotification } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { readFormData } from "@/lib/untrusted-input";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 export type InvitationActionState = {
   error: string | null;
@@ -125,9 +126,14 @@ export async function createStaffInvitationAction(
     };
   }
 
-  const baseURL = process.env.BETTER_AUTH_URL;
-  if (!baseURL) {
-    return { error: "BETTER_AUTH_URL no está configurada.", inviteUrl: null };
+  let baseURL: string;
+  try {
+    baseURL = getAppBaseUrl();
+  } catch {
+    return {
+      error: "No pudimos determinar la URL segura de esta invitación.",
+      inviteUrl: null,
+    };
   }
 
   try {

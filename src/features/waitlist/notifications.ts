@@ -6,6 +6,7 @@ import { and, asc, eq, isNull, lt, ne, or } from "drizzle-orm";
 import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { getLocalDateForInstant } from "@/features/availability/availability";
 import { sendWaitlistAvailabilityNotification } from "@/lib/email";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 /** Notify the oldest eligible client after confirming the released slot is still free. */
 export async function notifyWaitlistForReleasedSlot({
@@ -118,7 +119,7 @@ async function tryNotifyWaitlistForReleasedSlot({
     .returning({ id: waitlistEntries.id });
   if (!claimed.length) return;
 
-  const baseUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+  const baseUrl = getAppBaseUrl();
   const sent = await sendWaitlistAvailabilityNotification({
     waitlistEntryId: candidate.id,
     to: candidate.clientEmail,

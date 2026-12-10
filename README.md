@@ -34,7 +34,7 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
 ## Requisitos
 
-- Node.js 20.9 o superior
+- Node.js 24.x (la versión fijada por este repositorio)
 - npm
 - Una base PostgreSQL en Neon
 
@@ -98,7 +98,9 @@ Para Vercel, configura `DATABASE_URL` con el valor de `DATABASE_DEMO_RUNTIME_URL
 
 AgendaCR se publicará con la URL `*.vercel.app`; no necesita dominio propio. Resend y el asistente de IA quedan fuera de esta entrega: no agregues `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni `AI_API_KEY` a Vercel. El registro y las reservas funcionan sin correo; las invitaciones se pueden compartir desde el panel. Sin `AI_API_KEY`, el asistente no aparece y no genera consumo de API. La demo usa únicamente la base Neon separada y los datos ficticios descritos arriba.
 
-Para la configuración inicial de Vercel, agrega `DATABASE_URL` (conexión agrupada del proyecto Neon demo), un `BETTER_AUTH_SECRET` nuevo y `BETTER_AUTH_URL` con la URL `vercel.app` asignada al proyecto. Si la URL cambia, actualiza `BETTER_AUTH_URL` y vuelve a desplegar. No agregues las URLs de producción, pruebas ni la clave de OpenAI.
+Para la configuración inicial de Vercel, usa **Node.js 24.x**. En los entornos **Production** y **Preview**, configura `DATABASE_URL` con la conexión agrupada del proyecto Neon Demo y `BETTER_AUTH_URL` con la URL `vercel.app` de producción. Configura un `BETTER_AUTH_SECRET` estable para Preview y otro distinto para Production. No agregues las URLs de AgendaCR principal, migraciones, pruebas ni la clave de OpenAI.
+
+Activa **Automatically expose System Environment Variables** en la configuración de Vercel. AgendaCR usa los hosts del despliegue que Vercel asigna para construir enlaces correctos en previews y permitir Better Auth solo desde el URL exacto del despliegue y el host de producción configurado. No se confía en cualquier subdominio `vercel.app`. Los despliegues Preview y Production usan la base Neon Demo; crea y prueba datos ficticios únicamente en esa base. Cambiar variables de entorno requiere crear un nuevo despliegue.
 
 ## Flujo disponible
 
