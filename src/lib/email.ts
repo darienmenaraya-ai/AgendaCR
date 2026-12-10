@@ -1,8 +1,8 @@
 import { logServerError } from "./safe-error-log";
 import "server-only";
 
+import { getAppBaseUrl } from "./app-url";
 import { randomUUID } from "node:crypto";
-import { getAppBaseUrl } from "@/lib/app-url";
 
 type AppointmentEmailContext = {
   appointmentId: string;
