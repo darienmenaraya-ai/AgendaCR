@@ -17,18 +17,18 @@ describe("política de contraseñas", () => {
     ).toBe(true);
   });
 
-  it("requiere al menos 15 caracteres al crear una cuenta", () => {
+  it("requiere al menos 8 caracteres, una mayúscula y un número al registrarse", () => {
     expect(
       signUpSchema.safeParse({
         ...validAccount,
-        password: "12345678901234",
+        password: "abc123",
       }).success,
     ).toBe(false);
 
     expect(
       signUpSchema.safeParse({
         ...validAccount,
-        password: "Silla de playa azul",
+        password: "Clave123",
       }).success,
     ).toBe(true);
   });
@@ -37,14 +37,14 @@ describe("política de contraseñas", () => {
     expect(
       signUpSchema.safeParse({
         ...validAccount,
-        password: "a".repeat(128),
+        password: `A${"a".repeat(126)}1`,
       }).success,
     ).toBe(true);
 
     expect(
       signUpSchema.safeParse({
         ...validAccount,
-        password: "a".repeat(129),
+        password: `A${"a".repeat(127)}1`,
       }).success,
     ).toBe(false);
 

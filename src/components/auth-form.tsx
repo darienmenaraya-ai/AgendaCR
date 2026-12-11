@@ -19,6 +19,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [registrationProcessed, setRegistrationProcessed] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
+  const passwordRequirements = [
+    { label: "8+ caracteres", met: passwordValue.length >= 8 },
+    { label: "Una mayúscula", met: /\p{Lu}/u.test(passwordValue) },
+    { label: "Un número", met: /[0-9]/.test(passwordValue) },
+  ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +89,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         setErrorMessage(
           isSignUp
-            ? "No pudimos crear la cuenta. Verifica el correo y usa una contraseña única de 15 caracteres o más que no aparezca en filtraciones conocidas."
+            ? "No pudimos crear la cuenta. Revisa el correo y usa una contraseña de al menos 8 caracteres, con una mayúscula y un número. En producción tampoco puede aparecer en filtraciones conocidas."
             : "El correo o la contraseña no coinciden. Inténtalo de nuevo.",
         );
         return;
@@ -223,14 +229,60 @@ export function AuthForm({ mode }: AuthFormProps) {
                       isSignUp ? "new-password" : "current-password"
                     }
                     className="auth-input"
-                    minLength={isSignUp ? 15 : 8}
+                    minLength={8}
                     name="password"
                     placeholder={
-                      isSignUp ? "Al menos 15 caracteres" : "Tu contraseña"
+                      isSignUp ? "Crea una contraseña segura" : "Tu contraseña"
                     }
                     required
                     type="password"
+                    value={passwordValue}
+                    onChange={(event) =>
+                      setPasswordValue(event.currentTarget.value)
+                    }
+                    aria-describedby={
+                      isSignUp ? "password-requirements" : undefined
+                    }
                   />
+                  {isSignUp && (
+                    <div
+                      className="rounded-xl border border-[#e1ebe4] bg-[#f7faf7] px-3.5 py-3"
+                      id="password-requirements"
+                    >
+                      <div className="mb-2.5 flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium text-[#52645d]">
+                          Requisitos de seguridad
+                        </span>
+                        <span className="text-[11px] text-[#839089]">
+                          Se marcan al cumplirlos
+                        </span>
+                      </div>
+                      <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                        {passwordRequirements.map((requirement) => (
+                          <li
+                            className={`inline-flex items-center gap-1.5 text-xs transition-colors duration-200 ${
+                              requirement.met
+                                ? "text-[#1e5949]"
+                                : "text-[#75827b]"
+                            }`}
+                            key={requirement.label}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`grid size-4 place-items-center rounded-full border text-[10px] font-bold transition-colors duration-200 ${
+                                requirement.met
+                                  ? "border-[#1e5949] bg-[#1e5949] text-white"
+                                  : "border-[#cbd7cf] bg-white text-transparent"
+                              }`}
+                            >
+                              ✓
+                            </span>
+                            {requirement.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </label>
 
                 {errorMessage && (

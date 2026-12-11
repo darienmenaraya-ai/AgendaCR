@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const signUpPasswordSchema = z
+  .string()
+  .min(8, "La contraseña debe tener al menos 8 caracteres.")
+  .max(128, "La contraseña no puede superar 128 caracteres.")
+  .regex(/\p{Lu}/u, "La contraseña debe incluir al menos una mayúscula.")
+  .regex(/[0-9]/, "La contraseña debe incluir al menos un número.");
+
 export const signInSchema = z.strictObject({
   email: z.email("Escribe un correo electrónico válido."),
   password: z
@@ -9,10 +16,7 @@ export const signInSchema = z.strictObject({
 });
 
 export const signUpSchema = signInSchema.extend({
-  password: z
-    .string()
-    .min(15, "La contraseña debe tener al menos 15 caracteres.")
-    .max(128, "La contraseña no puede superar 128 caracteres."),
+  password: signUpPasswordSchema,
   name: z
     .string()
     .trim()

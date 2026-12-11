@@ -1,7 +1,7 @@
 import "server-only";
 
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { haveIBeenPwned } from "better-auth/plugins";
 
@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { account, rateLimit, session, user, verification } from "@/db/schema";
 import { sendEmailVerificationNotification } from "@/lib/email";
 import { enforceSessionRevocationOnPasswordChange } from "@/lib/auth-security";
+import { signUpPasswordSchema } from "@/lib/auth-validation";
 import { getAppBaseUrl, getTrustedAppOrigins } from "@/lib/app-url";
 import {
   checkRateLimit,
@@ -56,6 +57,17 @@ export const auth = betterAuth({
         });
         if (!result.allowed) {
           throw createAuthRateLimitError(result.retryAfterSeconds);
+        }
+      }
+
+      if (context.path === "/sign-up/email") {
+        const password = signUpPasswordSchema.safeParse(context.body.password);
+        if (!password.success) {
+          throw new APIError("BAD_REQUEST", {
+            message:
+              password.error.issues[0]?.message ??
+              "La contraseña no cumple los requisitos de seguridad.",
+          });
         }
       }
 
@@ -113,7 +125,7 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: emailVerificationEnabled,
     autoSignIn: false,
-    minPasswordLength: 15,
+    minPasswordLength: 8,
     maxPasswordLength: 128,
   },
 });
