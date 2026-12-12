@@ -2,7 +2,7 @@
 
 **Estado:** comportamiento implementado para la demo pública de portafolio
 
-**Actualizado:** 10 de diciembre de 2026
+**Actualizado:** 12 de diciembre de 2026
 
 Este documento describe lo que hace el código hoy. No es una política legal ni
 define plazos para operar un servicio con clientes reales.
@@ -55,7 +55,8 @@ solicitud del usuario y solo se registra mediante el logger sanitizado.
    solicitudes; no usar issues públicos para información personal.
 2. Definir qué campos de citas, reseñas y pagos se conservan o anonimizan y por
    cuánto tiempo, con revisión profesional apropiada para el uso previsto.
-3. Probar manualmente el flujo de eliminación en una cuenta ficticia y decidir
-   si se ofrece exportación de datos antes de cerrar una cuenta.
+3. Prueba manual del flujo de eliminación completada en Neon Demo el 12 de
+   diciembre de 2026 con una cuenta ficticia. Aún se debe decidir si se ofrece
+   exportación de datos antes de cerrar una cuenta.
 4. Confirmar la retención de copias de seguridad y de los proveedores activados
    en cada entorno.

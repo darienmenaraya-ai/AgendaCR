@@ -276,7 +276,7 @@ La integración está preparada, pero el asistente no es requisito para terminar
 - [x] Pruebas de la lógica de disponibilidad
 - [x] Prueba de concurrencia: dos reservas simultáneas del mismo horario, solo una gana
 - [x] Prueba end-to-end del flujo completo de reserva (Playwright)
-- [ ] Verificar manualmente la eliminación de una cuenta ficticia y la preservación del historial anonimizado
+- [x] Verificar manualmente la eliminación de una cuenta ficticia y la preservación del historial anonimizado (Neon Demo, 12-12-2026)
 - [x] Accesibilidad básica (teclado, contraste, etiquetas)
 - [x] Diseño responsive revisado en móvil (páginas públicas, acceso, reservas y panel a 320 px)
 
