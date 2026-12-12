@@ -52,7 +52,7 @@ test("una persona puede registrarse, elegir un espacio y solicitar una cita", as
   };
   if (signupResult.token === null) {
     await expect(
-      page.getByRole("heading", { name: "Revisa tu correo" }),
+      page.getByRole("heading", { name: "Solicitud procesada" }),
     ).toBeVisible();
     await sql`
       UPDATE users SET email_verified = true WHERE email = ${fixture.clientEmail}

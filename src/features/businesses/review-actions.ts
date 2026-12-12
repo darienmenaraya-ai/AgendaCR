@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -6,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { createBusinessReviewSchema } from "@/features/businesses/review-schemas";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type BusinessReviewActionState = {
   error: string | null;
@@ -16,9 +18,7 @@ export async function createBusinessReviewAction(
   _previousState: BusinessReviewActionState,
   formData: FormData,
 ): Promise<BusinessReviewActionState> {
-  const parsed = createBusinessReviewSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createBusinessReviewSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa tu reseña.",
@@ -49,7 +49,7 @@ export async function createBusinessReviewAction(
     const { db } = await import("@/db");
     const { appointments, businesses, businessReviews } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [appointment] = await db
       .select({ id: appointments.id, slug: businesses.slug })
       .from(appointments)
@@ -59,6 +59,7 @@ export async function createBusinessReviewAction(
           eq(appointments.id, parsed.data.appointmentId),
           eq(appointments.clientId, session.user.id),
           eq(appointments.status, "completed"),
+          isNull(businesses.archivedAt),
         ),
       )
       .limit(1);
@@ -87,7 +88,7 @@ export async function createBusinessReviewAction(
         success: null,
       };
     }
-    console.error("No se pudo guardar la reseña.", error);
+    logServerError("No se pudo guardar la reseña.", error);
     return {
       error: "No pudimos guardar tu reseña. Inténtalo de nuevo.",
       success: null,

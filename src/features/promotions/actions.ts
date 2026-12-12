@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -17,6 +18,7 @@ import {
 import { getLocalDateForInstant } from "@/features/availability/availability";
 import { hasPostgresCode } from "@/lib/postgres-errors";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type PromotionActionState = {
   error: string | null;
@@ -27,9 +29,7 @@ export async function createPromotionAction(
   _previousState: PromotionActionState,
   formData: FormData,
 ): Promise<PromotionActionState> {
-  const parsed = promotionFormSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = promotionFormSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error:
@@ -95,7 +95,7 @@ export async function createPromotionAction(
         success: null,
       };
     }
-    console.error("No se pudo crear la promoción.", error);
+    logServerError("No se pudo crear la promoción.", error);
     return {
       error: "No pudimos crear la promoción. Inténtalo de nuevo.",
       success: null,
@@ -107,9 +107,7 @@ export async function updatePromotionStatusAction(
   _previousState: PromotionActionState,
   formData: FormData,
 ): Promise<PromotionActionState> {
-  const parsed = updatePromotionStatusSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updatePromotionStatusSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos actualizar la promoción.", success: null };
   }
@@ -169,7 +167,7 @@ export async function updatePromotionStatusAction(
         : "Promoción pausada.",
     };
   } catch (error) {
-    console.error("No se pudo actualizar la promoción.", error);
+    logServerError("No se pudo actualizar la promoción.", error);
     return {
       error: "No pudimos actualizar la promoción. Inténtalo de nuevo.",
       success: null,
@@ -273,7 +271,7 @@ export async function validatePromotionAction(
 
     return { error: null, quote };
   } catch (error) {
-    console.error("No se pudo validar el código promocional.", error);
+    logServerError("No se pudo validar el código promocional.", error);
     return {
       error: "No pudimos validar el código. Inténtalo de nuevo.",
       quote: null,

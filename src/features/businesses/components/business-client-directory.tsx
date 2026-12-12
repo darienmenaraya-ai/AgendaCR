@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { getSafeMailtoHref } from "@/lib/safe-mailto";
 
 import { PrivateClientNoteForm } from "@/features/businesses/components/private-client-note-form";
 
@@ -93,45 +94,54 @@ export function BusinessClientDirectory({
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-[#e8eee9]">
-          {filteredClients.map((client) => (
-            <li
-              className="grid gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start"
-              key={`${client.businessId}:${client.clientId}`}
-            >
-              <div className="min-w-0">
-                <h3 className="truncate font-semibold text-[#172b27]">
-                  {client.clientName}
-                </h3>
-                <a
-                  className="mt-1 inline-block break-all text-sm text-[#34735e] hover:underline"
-                  href={`mailto:${client.clientEmail}`}
-                >
-                  {client.clientEmail}
-                </a>
-                <p className="mt-2 text-xs text-[#52645d]">
-                  {client.businessName}
-                </p>
-                <p className="mt-1 text-xs text-[#52645d]">
-                  {client.completedAppointments}{" "}
-                  {client.completedAppointments === 1
-                    ? "visita completada"
-                    : "visitas completadas"}
-                  {" · Última cita: "}
-                  {new Intl.DateTimeFormat("es-CR", {
-                    dateStyle: "medium",
-                    timeZone: client.businessTimeZone,
-                  }).format(new Date(client.lastAppointmentAt))}
-                </p>
-                <div className="mt-3 max-w-2xl">
-                  <PrivateClientNoteForm
-                    businessId={client.businessId}
-                    clientId={client.clientId}
-                    note={client.privateNote}
-                  />
+          {filteredClients.map((client) => {
+            const mailtoHref = getSafeMailtoHref(client.clientEmail);
+            return (
+              <li
+                className="grid gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start"
+                key={`${client.businessId}:${client.clientId}`}
+              >
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold text-[#172b27]">
+                    {client.clientName}
+                  </h3>
+                  {mailtoHref ? (
+                    <a
+                      className="mt-1 inline-block break-all text-sm text-[#34735e] hover:underline"
+                      href={mailtoHref}
+                    >
+                      {client.clientEmail}
+                    </a>
+                  ) : (
+                    <p className="mt-1 break-all text-sm text-[#52645d]">
+                      {client.clientEmail}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-[#52645d]">
+                    {client.businessName}
+                  </p>
+                  <p className="mt-1 text-xs text-[#52645d]">
+                    {client.completedAppointments}{" "}
+                    {client.completedAppointments === 1
+                      ? "visita completada"
+                      : "visitas completadas"}
+                    {" · Última cita: "}
+                    {new Intl.DateTimeFormat("es-CR", {
+                      dateStyle: "medium",
+                      timeZone: client.businessTimeZone,
+                    }).format(new Date(client.lastAppointmentAt))}
+                  </p>
+                  <div className="mt-3 max-w-2xl">
+                    <PrivateClientNoteForm
+                      businessId={client.businessId}
+                      clientId={client.clientId}
+                      note={client.privateNote}
+                    />
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

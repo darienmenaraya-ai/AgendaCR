@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "940f8259-3239-47e9-acc7-90a6324165a4",
+  "prevIds": [
+    "0e4b4547-4926-45f2-8428-1d253839db3a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "archived_at"
+      ],
+      "writes": [
+        "s|col|public.businesses.archived_at",
+        "n|col|public.businesses.archived_at",
+        "e|col|public.businesses.archived_at"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "deleted_at"
+      ],
+      "writes": [
+        "s|col|public.users.deleted_at",
+        "n|col|public.users.deleted_at",
+        "e|col|public.users.deleted_at"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

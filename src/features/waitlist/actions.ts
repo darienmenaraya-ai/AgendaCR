@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -10,6 +11,7 @@ import {
   joinWaitlistSchema,
 } from "@/features/waitlist/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type WaitlistActionState = {
   error: string | null;
@@ -20,9 +22,7 @@ export async function joinWaitlistAction(
   _previousState: WaitlistActionState,
   formData: FormData,
 ): Promise<WaitlistActionState> {
-  const parsed = joinWaitlistSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = joinWaitlistSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa la fecha seleccionada.",
@@ -56,7 +56,7 @@ export async function joinWaitlistAction(
     const { db } = await import("@/db");
     const { businesses, services, waitlistEntries } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({
         id: businesses.id,
@@ -64,7 +64,12 @@ export async function joinWaitlistAction(
         timeZone: businesses.timezone,
       })
       .from(businesses)
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
     if (!business)
       return { error: "No encontramos ese negocio.", success: null };
@@ -95,6 +100,12 @@ export async function joinWaitlistAction(
       date: parsed.data.preferredDate,
     });
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite solicitar lista de espera hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return {
         error: "No pudimos consultar ese día. Inténtalo de nuevo.",
         success: null,
@@ -154,7 +165,7 @@ export async function joinWaitlistAction(
           : "Listo. El negocio verá tu solicitud; los avisos automáticos estarán disponibles al configurar el correo.",
     };
   } catch (error) {
-    console.error("No se pudo agregar a la lista de espera.", error);
+    logServerError("No se pudo agregar a la lista de espera.", error);
     return {
       error: "No pudimos guardar tu solicitud. Inténtalo de nuevo.",
       success: null,
@@ -166,9 +177,7 @@ export async function cancelWaitlistEntryAction(
   _previousState: WaitlistActionState,
   formData: FormData,
 ): Promise<WaitlistActionState> {
-  const parsed = cancelWaitlistEntrySchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = cancelWaitlistEntrySchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos quitar esta solicitud.", success: null };
   }
@@ -203,7 +212,7 @@ export async function cancelWaitlistEntryAction(
     revalidatePath("/inicio");
     return { error: null, success: "Te quitamos de la lista de espera." };
   } catch (error) {
-    console.error("No se pudo cancelar la solicitud de espera.", error);
+    logServerError("No se pudo cancelar la solicitud de espera.", error);
     return {
       error: "No pudimos quitar la solicitud. Inténtalo de nuevo.",
       success: null,

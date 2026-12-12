@@ -1,9 +1,11 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
 import { appointmentCalendarQuerySchema } from "@/features/appointments/calendar-schemas";
 import { checkRateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { readSearchParams } from "@/lib/untrusted-input";
 
 const MAX_RANGE_MS = 62 * 24 * 60 * 60 * 1_000;
 
@@ -11,12 +13,9 @@ export async function GET(request: Request) {
   await connection();
 
   const url = new URL(request.url);
-  const parsed = appointmentCalendarQuerySchema.safeParse({
-    businessId: url.searchParams.get("businessId"),
-    start: url.searchParams.get("start"),
-    end: url.searchParams.get("end"),
-    staffId: url.searchParams.get("staffId") ?? undefined,
-  });
+  const parsed = appointmentCalendarQuerySchema.safeParse(
+    readSearchParams(url.searchParams),
+  );
 
   if (!parsed.success) {
     return Response.json(
@@ -53,7 +52,7 @@ export async function GET(request: Request) {
         windowSeconds: 60,
       });
     } catch (error) {
-      console.error("No se pudo comprobar el lÃ­mite del calendario.", error);
+      logServerError("No se pudo comprobar el lÃ­mite del calendario.", error);
       return Response.json(
         { error: "No podemos cargar el calendario en este momento." },
         { status: 503 },
@@ -149,9 +148,10 @@ export async function GET(request: Request) {
         start: appointment.start.toISOString(),
         end: appointment.end.toISOString(),
       })),
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
-    console.error("No se pudo consultar el calendario de citas.", error);
+    logServerError("No se pudo consultar el calendario de citas.", error);
     return Response.json(
       { error: "No pudimos cargar las citas del calendario." },
       { status: 500 },

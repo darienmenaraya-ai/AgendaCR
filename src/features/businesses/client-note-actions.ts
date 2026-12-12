@@ -1,10 +1,12 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { updateBusinessClientNoteSchema } from "@/features/businesses/client-note-schema";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type BusinessClientNoteActionState = {
   error: string | null;
@@ -16,7 +18,7 @@ export async function updateBusinessClientNoteAction(
   formData: FormData,
 ): Promise<BusinessClientNoteActionState> {
   const parsed = updateBusinessClientNoteSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return {
@@ -133,7 +135,7 @@ export async function updateBusinessClientNoteAction(
     revalidatePath("/inicio");
     return { error: null, success: "Nota privada guardada." };
   } catch (error) {
-    console.error("No se pudo actualizar la nota privada.", error);
+    logServerError("No se pudo actualizar la nota privada.", error);
     return {
       error: "No pudimos guardar la nota. Inténtalo de nuevo.",
       success: null,

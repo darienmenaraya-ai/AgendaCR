@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { z } from "zod";
+import { addDaysToLocalDate } from "@/features/availability/availability";
 
 import {
   rescheduleMyAppointmentAction,
@@ -15,9 +16,11 @@ type AvailableSlot = {
   endsAt: string;
 };
 
-const availabilityResponseSchema = z.object({
+const availabilityResponseSchema = z.strictObject({
+  date: z.iso.date(),
+  timeZone: z.string(),
   slots: z.array(
-    z.object({
+    z.strictObject({
       staffId: z.uuid(),
       staffName: z.string(),
       startsAt: z.iso.datetime({ offset: true }),
@@ -36,12 +39,14 @@ export function ClientRescheduleForm({
   businessId,
   serviceId,
   timeZone,
+  maximumBookingAdvanceDays,
   initialDate,
 }: {
   appointmentId: string;
   businessId: string;
   serviceId: string;
   timeZone: string;
+  maximumBookingAdvanceDays: number;
   initialDate: string;
 }) {
   const [state, action, isPending] = useActionState(
@@ -69,7 +74,7 @@ export function ClientRescheduleForm({
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok) {
-          const errorSchema = z.object({ error: z.string() });
+          const errorSchema = z.strictObject({ error: z.string() });
           const parsedError = errorSchema.safeParse(body);
           throw new Error(
             parsedError.success
@@ -135,6 +140,7 @@ export function ClientRescheduleForm({
             className="mt-1 h-10 w-full rounded-lg border border-[#dce5de] px-3 text-sm"
             id={`reschedule-date-${appointmentId}`}
             min={initialDate}
+            max={addDaysToLocalDate(initialDate, maximumBookingAdvanceDays)}
             onChange={(event) => {
               setDate(event.target.value);
               setSlots([]);

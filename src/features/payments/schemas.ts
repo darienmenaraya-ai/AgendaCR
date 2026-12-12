@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const reportPaymentSchema = z.object({
+export const reportPaymentSchema = z.strictObject({
   appointmentId: z.uuid(),
   amountCrc: z.coerce
     .number()
@@ -14,7 +14,7 @@ export const reportPaymentSchema = z.object({
     .max(100, "La referencia no puede superar 100 caracteres."),
 });
 
-const paymentIdSchema = z.object({ paymentId: z.uuid() });
+const paymentIdSchema = z.strictObject({ paymentId: z.uuid() });
 
 export const reviewPaymentSchema = z.discriminatedUnion("status", [
   paymentIdSchema.extend({

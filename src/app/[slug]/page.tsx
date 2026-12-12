@@ -6,18 +6,19 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { BookingForm } from "@/features/appointments/components/booking-form";
 import { getLocalDateForInstant } from "@/features/availability/availability";
+import { getWhatsAppUrl } from "@/lib/business-links";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const bookingPrefillSchema = z.object({
+const bookingPrefillSchema = z.strictObject({
   serviceId: z.uuid().optional(),
   preferredStaffId: z.uuid().optional(),
 });
@@ -33,12 +34,13 @@ const getPublicBusiness = cache(async (slug: string) => {
       slug: businesses.slug,
       timezone: businesses.timezone,
       minimumBookingNoticeMinutes: businesses.minimumBookingNoticeMinutes,
+      maximumBookingAdvanceDays: businesses.maximumBookingAdvanceDays,
       cancellationWindowHours: businesses.cancellationWindowHours,
       phone: businesses.phone,
       whatsapp: businesses.whatsapp,
     })
     .from(businesses)
-    .where(eq(businesses.slug, slug))
+    .where(and(eq(businesses.slug, slug), isNull(businesses.archivedAt)))
     .limit(1);
 
   return business ?? null;
@@ -99,14 +101,7 @@ async function PublicBusinessContent({
   await connection();
   const { slug } = await params;
   const query = await searchParams;
-  const prefill = bookingPrefillSchema.safeParse({
-    serviceId:
-      typeof query?.serviceId === "string" ? query.serviceId : undefined,
-    preferredStaffId:
-      typeof query?.preferredStaffId === "string"
-        ? query.preferredStaffId
-        : undefined,
-  });
+  const prefill = bookingPrefillSchema.safeParse(query ?? {});
   const business = await getPublicBusiness(slug);
   if (!business) notFound();
 
@@ -174,13 +169,7 @@ async function PublicBusinessContent({
   const isBusinessMember =
     session?.user.id === business.ownerId || Boolean(staffMembership);
   const today = getLocalDateForInstant(new Date(), business.timezone);
-  const whatsappDigits = business.whatsapp?.replace(/\D/g, "") ?? "";
-  const whatsappNumber =
-    whatsappDigits.length === 8
-      ? `506${whatsappDigits}`
-      : whatsappDigits.length === 11 && whatsappDigits.startsWith("506")
-        ? whatsappDigits
-        : null;
+  const whatsappUrl = getWhatsAppUrl(business.whatsapp);
 
   if (!today) {
     return (
@@ -273,10 +262,10 @@ async function PublicBusinessContent({
               Teléfono: {business.phone}
             </p>
           )}
-          {whatsappNumber && (
+          {whatsappUrl && (
             <a
               className="mt-2 inline-flex text-sm font-semibold text-[#34735e] hover:underline"
-              href={`https://wa.me/${whatsappNumber}`}
+              href={whatsappUrl}
               rel="noreferrer"
               target="_blank"
             >
@@ -407,7 +396,8 @@ async function PublicBusinessContent({
                 {business.minimumBookingNoticeMinutes === 0
                   ? "Este negocio no requiere anticipación mínima para reservar. "
                   : `Este negocio requiere ${business.minimumBookingNoticeMinutes} minutos de anticipación. `}
-                Las citas se pueden cancelar o reprogramar{" "}
+                Permite reservar hasta {business.maximumBookingAdvanceDays} días
+                de anticipación. Las citas se pueden cancelar o reprogramar{" "}
                 {business.cancellationWindowHours === 0
                   ? "hasta la hora de la cita."
                   : `hasta ${business.cancellationWindowHours} ${business.cancellationWindowHours === 1 ? "hora" : "horas"} antes.`}
@@ -420,6 +410,9 @@ async function PublicBusinessContent({
                       businessId={business.id}
                       services={publicServices}
                       timeZone={business.timezone}
+                      maximumBookingAdvanceDays={
+                        business.maximumBookingAdvanceDays
+                      }
                       today={today}
                       assistantConfigured={Boolean(process.env.AI_API_KEY)}
                       initialServiceId={

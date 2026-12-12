@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { neon } from "@neondatabase/serverless";
 import { afterAll, describe, expect, it } from "vitest";
+import { sameNeonEndpoint } from "../../scripts/neon-endpoint.mjs";
 
 function getTestDatabaseUrl(): string {
   const testUrl = process.env.DATABASE_TEST_URL;
@@ -13,9 +14,7 @@ function getTestDatabaseUrl(): string {
 
   const appUrl = process.env.DATABASE_URL;
   if (appUrl) {
-    const testHost = new URL(testUrl).hostname.replace("-pooler", "");
-    const appHost = new URL(appUrl).hostname.replace("-pooler", "");
-    if (testHost === appHost) {
+    if (sameNeonEndpoint(testUrl, appUrl)) {
       throw new Error(
         "DATABASE_TEST_URL apunta a la misma rama que DATABASE_URL. Usa una rama de prueba aislada.",
       );
@@ -181,5 +180,34 @@ describe("restricción PostgreSQL contra citas simultáneas", () => {
     if (rejectedConflicts[0]?.status === "rejected") {
       expect(rejectedConflicts[0].reason).toMatchObject({ code: "23P01" });
     }
+
+    await sql`
+      UPDATE appointments
+      SET status = 'confirmed'
+      WHERE id = ${appointmentIds[3]}
+    `;
+    await sql`
+      UPDATE appointments
+      SET status = 'completed'
+      WHERE id = ${appointmentIds[3]}
+    `;
+    const invalidTransition = await Promise.allSettled([
+      sql`
+        UPDATE appointments
+        SET status = 'pending'
+        WHERE id = ${appointmentIds[3]}
+      `,
+    ]);
+    expect(invalidTransition[0]?.status).toBe("rejected");
+    if (invalidTransition[0]?.status === "rejected") {
+      expect(invalidTransition[0].reason).toMatchObject({
+        code: "23514",
+        constraint: "appointments_status_transition",
+      });
+    }
+    const retainedStatus = await sql`
+      SELECT status FROM appointments WHERE id = ${appointmentIds[3]}
+    `;
+    expect(retainedStatus[0]?.status).toBe("completed");
   });
 });

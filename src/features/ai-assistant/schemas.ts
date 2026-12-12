@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-const assistantMessageSchema = z.object({
+const assistantMessageSchema = z.strictObject({
   role: z.enum(["user", "assistant"]),
   text: z.string().trim().min(1).max(1_000),
 });
 
 export const assistantRequestSchema = z
-  .object({
+  .strictObject({
     businessId: z.uuid(),
     serviceId: z.uuid(),
     date: z.iso.date(),

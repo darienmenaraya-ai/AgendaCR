@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { authClient } from "@/lib/auth-client";
 import { signInSchema, signUpSchema } from "@/lib/auth-validation";
+import { getSafeCallbackURL } from "@/lib/safe-callback-url";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -17,14 +18,23 @@ export function AuthForm({ mode }: AuthFormProps) {
   const isSignUp = mode === "sign-up";
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [verificationPending, setVerificationPending] = useState(false);
+  const [registrationProcessed, setRegistrationProcessed] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
+  const passwordRequirements = [
+    { label: "8+ caracteres", met: passwordValue.length >= 8 },
+    { label: "Una mayúscula", met: /\p{Lu}/u.test(passwordValue) },
+    { label: "Un número", met: /[0-9]/.test(passwordValue) },
+  ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 
     const formData = new FormData(event.currentTarget);
-    const callbackURL = getSafeCallbackURL();
+    const callbackURL = getSafeCallbackURL(
+      new URLSearchParams(window.location.search),
+      window.location.origin,
+    );
     setIsPending(true);
 
     try {
@@ -79,14 +89,14 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         setErrorMessage(
           isSignUp
-            ? "No pudimos crear la cuenta. Revisa tus datos o prueba con otro correo."
+            ? "No pudimos crear la cuenta. Revisa el correo y usa una contraseña de al menos 8 caracteres, con una mayúscula y un número. En producción tampoco puede aparecer en filtraciones conocidas."
             : "El correo o la contraseña no coinciden. Inténtalo de nuevo.",
         );
         return;
       }
 
       if (isSignUp && result.data?.token === null) {
-        setVerificationPending(true);
+        setRegistrationProcessed(true);
         return;
       }
 
@@ -161,23 +171,19 @@ export function AuthForm({ mode }: AuthFormProps) {
                 : "Ingresa para continuar con tu agenda."}
             </p>
 
-            {verificationPending && (
+            {registrationProcessed && (
               <div
                 aria-live="polite"
                 className="mt-8 rounded-2xl border border-[#dce8df] bg-[#f7f9f6] p-5"
                 role="status"
               >
                 <h3 className="font-semibold text-[#172b27]">
-                  Revisa tu correo
+                  Solicitud procesada
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#52645d]">
-                  Si podemos usar esa dirección, enviaremos un enlace para
-                  verificarla. Revisa también la carpeta de spam. El enlace
-                  vence en una hora.
-                </p>
-                <p className="mt-3 text-sm leading-6 text-[#52645d]">
-                  Al confirmar el correo, tu cuenta iniciará sesión y podrás
-                  continuar.
+                  Si se creó una cuenta, ya puedes iniciar sesión con esos
+                  datos. Si el correo requiere verificación, revisa tu bandeja y
+                  spam. Si ya tenías una cuenta, usa tu contraseña anterior.
                 </p>
                 <Link
                   className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1e5949] px-5 text-sm font-semibold text-white transition hover:bg-[#17483b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5949]"
@@ -187,8 +193,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 </Link>
               </div>
             )}
-
-            {!verificationPending && (
+            {!registrationProcessed && (
               <form
                 className="mt-8 space-y-5"
                 onSubmit={handleSubmit}
@@ -224,11 +229,60 @@ export function AuthForm({ mode }: AuthFormProps) {
                       isSignUp ? "new-password" : "current-password"
                     }
                     className="auth-input"
+                    minLength={8}
                     name="password"
-                    placeholder="Al menos 8 caracteres"
+                    placeholder={
+                      isSignUp ? "Crea una contraseña segura" : "Tu contraseña"
+                    }
                     required
                     type="password"
+                    value={passwordValue}
+                    onChange={(event) =>
+                      setPasswordValue(event.currentTarget.value)
+                    }
+                    aria-describedby={
+                      isSignUp ? "password-requirements" : undefined
+                    }
                   />
+                  {isSignUp && (
+                    <div
+                      className="rounded-xl border border-[#e1ebe4] bg-[#f7faf7] px-3.5 py-3"
+                      id="password-requirements"
+                    >
+                      <div className="mb-2.5 flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium text-[#52645d]">
+                          Requisitos de seguridad
+                        </span>
+                        <span className="text-[11px] text-[#839089]">
+                          Se marcan al cumplirlos
+                        </span>
+                      </div>
+                      <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                        {passwordRequirements.map((requirement) => (
+                          <li
+                            className={`inline-flex items-center gap-1.5 text-xs transition-colors duration-200 ${
+                              requirement.met
+                                ? "text-[#1e5949]"
+                                : "text-[#75827b]"
+                            }`}
+                            key={requirement.label}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`grid size-4 place-items-center rounded-full border text-[10px] font-bold transition-colors duration-200 ${
+                                requirement.met
+                                  ? "border-[#1e5949] bg-[#1e5949] text-white"
+                                  : "border-[#cbd7cf] bg-white text-transparent"
+                              }`}
+                            >
+                              ✓
+                            </span>
+                            {requirement.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </label>
 
                 {errorMessage && (
@@ -255,14 +309,17 @@ export function AuthForm({ mode }: AuthFormProps) {
               </form>
             )}
 
-            {!verificationPending && (
+            {!registrationProcessed && (
               <p className="mt-7 text-center text-sm text-[#52645d]">
                 {isSignUp ? "¿Ya tienes cuenta?" : "¿Primera vez en AgendaCR?"}{" "}
                 <Link
                   className="font-semibold text-[#1e5949] hover:underline"
                   href={isSignUp ? "/iniciar-sesion" : "/registro"}
                   onClick={(event) => {
-                    const returnTo = getSafeCallbackURL();
+                    const returnTo = getSafeCallbackURL(
+                      new URLSearchParams(window.location.search),
+                      window.location.origin,
+                    );
                     if (returnTo !== "/inicio") {
                       event.preventDefault();
                       const nextPath = isSignUp
@@ -279,34 +336,18 @@ export function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
             <p className="mt-10 text-center text-xs leading-5 text-[#52645d]">
-              Al continuar, aceptas nuestros términos de servicio y política de
-              privacidad.
+              Antes de usar AgendaCR, lee nuestro{" "}
+              <Link
+                className="font-semibold text-[#34735e] underline underline-offset-2"
+                href="/privacidad"
+              >
+                aviso de privacidad
+              </Link>
+              .
             </p>
           </div>
         </section>
       </div>
     </main>
   );
-}
-
-function getSafeCallbackURL(): string {
-  const candidate = new URLSearchParams(window.location.search).get(
-    "callbackURL",
-  );
-  if (
-    !candidate ||
-    !candidate.startsWith("/") ||
-    candidate.startsWith("//") ||
-    candidate.includes("\\")
-  ) {
-    return "/inicio";
-  }
-
-  try {
-    const url = new URL(candidate, window.location.origin);
-    if (url.origin !== window.location.origin) return "/inicio";
-    return `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return "/inicio";
-  }
 }

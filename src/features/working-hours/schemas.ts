@@ -5,7 +5,7 @@ const clockTime = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Usa una hora válida.");
 
 const dayScheduleSchema = z
-  .object({
+  .strictObject({
     weekday: z.number().int().min(0).max(6),
     isOpen: z.boolean(),
     startTime: z.string(),
@@ -40,7 +40,7 @@ const dayScheduleSchema = z
     }
   });
 
-export const weeklyScheduleSchema = z.object({
+export const weeklyScheduleSchema = z.strictObject({
   businessId: z.uuid(),
   staffId: z.uuid(),
   days: z.array(dayScheduleSchema).length(7),

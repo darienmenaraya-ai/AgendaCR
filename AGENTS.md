@@ -167,8 +167,8 @@ Toda consulta que toque datos de un negocio debe filtrar por `business_id` y com
 
 | Tabla | Campos principales |
 |---|---|
-| `users` | id, name, email, role, created_at |
-| `businesses` | id, owner_id, name, slug (único), timezone, phone, whatsapp, created_at |
+| `users` | id, name, email, role, deleted_at, created_at |
+| `businesses` | id, owner_id, name, slug (único), timezone, phone, whatsapp, archived_at, created_at |
 | `services` | id, business_id, name, duration_minutes, price_crc, active |
 | `staff` | id, business_id, user_id, display_name, active |
 | `staff_services` | staff_id, service_id |
@@ -240,15 +240,16 @@ Se agrega con una **migración SQL personalizada** (`drizzle-kit generate --cust
 - [x] Perfiles públicos por negocio (`/[slug]`) con SEO básico
 - [x] Dashboard de métricas
 - [x] Enlace de WhatsApp
-- [x] Negocios favoritos por cuenta (código y migración aplicados a la rama de pruebas; pendiente migrar producción al cierre)
-- [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a pruebas)
-- [x] Lista de espera por servicio y fecha (migración aplicada a pruebas; los avisos automáticos requieren Resend)
-- [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a pruebas)
+- [x] Negocios favoritos por cuenta (código y migración aplicados a Neon principal, pruebas y demo)
+- [x] Reseñas verificadas (una por cita completada; promedio y opiniones anónimas en perfiles y directorio; migración aplicada a Neon principal, pruebas y demo)
+- [x] Lista de espera por servicio y fecha (migración aplicada a Neon principal, pruebas y demo; los avisos automáticos requieren Resend)
+- [x] Notas privadas por cliente y negocio (solo visibles para el equipo; migración aplicada a Neon principal, pruebas y demo)
 - [x] Directorio privado de clientes por negocio con búsqueda y resumen de visitas
-- [x] Códigos de descuento por negocio con precio histórico guardado en cada cita (migración aplicada a pruebas)
-- [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a pruebas)
+- [x] Códigos de descuento por negocio con precio histórico guardado en cada cita (migración aplicada a Neon principal, pruebas y demo)
+- [x] Políticas de reserva configurables por negocio (anticipación y plazo de cancelación/reprogramación; migración aplicada a Neon principal, pruebas y demo)
 - [x] Registro manual de pagos SINPE Móvil (reportes y revisión; no procesa transferencias)
 - [x] PWA instalable (manifiesto, iconos y página sin conexión)
+- [x] Eliminación de cuenta con reautenticación, revocación de sesiones, cierre de negocios propios y anonimización del historial (migración aplicada a Neon principal, pruebas y demo)
 - [x] README final con capturas, diagrama y "decisiones técnicas"
 
 ---
@@ -275,6 +276,7 @@ La integración está preparada, pero el asistente no es requisito para terminar
 - [x] Pruebas de la lógica de disponibilidad
 - [x] Prueba de concurrencia: dos reservas simultáneas del mismo horario, solo una gana
 - [x] Prueba end-to-end del flujo completo de reserva (Playwright)
+- [x] Verificar manualmente la eliminación de una cuenta ficticia y la preservación del historial anonimizado (Neon Demo, 12-12-2026)
 - [x] Accesibilidad básica (teclado, contraste, etiquetas)
 - [x] Diseño responsive revisado en móvil (páginas públicas, acceso, reservas y panel a 320 px)
 
@@ -321,3 +323,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

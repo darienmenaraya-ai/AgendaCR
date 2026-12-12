@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -8,6 +9,7 @@ import {
   reviewPaymentSchema,
 } from "@/features/payments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type PaymentActionState = {
   error: string | null;
@@ -18,9 +20,7 @@ export async function reportPaymentAction(
   _previousState: PaymentActionState,
   formData: FormData,
 ): Promise<PaymentActionState> {
-  const parsed = reportPaymentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = reportPaymentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa los datos del pago.",
@@ -85,7 +85,7 @@ export async function reportPaymentAction(
       success: "Pago reportado. El negocio revisará la referencia SINPE.",
     };
   } catch (error) {
-    console.error("No se pudo reportar el pago SINPE.", error);
+    logServerError("No se pudo reportar el pago SINPE.", error);
     return {
       error: "No pudimos reportar el pago. Inténtalo de nuevo.",
       success: null,
@@ -97,9 +97,7 @@ export async function reviewPaymentAction(
   _previousState: PaymentActionState,
   formData: FormData,
 ): Promise<PaymentActionState> {
-  const parsed = reviewPaymentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = reviewPaymentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa la revisión del pago.",
@@ -174,7 +172,7 @@ export async function reviewPaymentAction(
           : "Pago rechazado; el cliente podrá ver el motivo.",
     };
   } catch (error) {
-    console.error("No se pudo revisar el pago SINPE.", error);
+    logServerError("No se pudo revisar el pago SINPE.", error);
     return {
       error: "No pudimos revisar el pago. Inténtalo de nuevo.",
       success: null,

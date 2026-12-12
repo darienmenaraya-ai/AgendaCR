@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   title: "Invitación al equipo",
   description:
     "Acepta la invitación para unirte al equipo de un negocio en AgendaCR.",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 export default function InvitationPage({ params }: InvitationPageProps) {

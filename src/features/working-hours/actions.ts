@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -6,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 
 import { weeklyScheduleSchema } from "@/features/working-hours/schemas";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type ScheduleActionState = {
   error: string | null;
@@ -13,21 +15,33 @@ export type ScheduleActionState = {
 };
 
 const daysOfWeek = [0, 1, 2, 3, 4, 5, 6] as const;
+const weeklyScheduleFields = new Set([
+  "businessId",
+  "staffId",
+  ...daysOfWeek.flatMap((weekday) => [
+    `open-${weekday}`,
+    `start-${weekday}`,
+    `end-${weekday}`,
+  ]),
+]);
 
 export async function saveWeeklyScheduleAction(
   _previousState: ScheduleActionState,
   formData: FormData,
 ): Promise<ScheduleActionState> {
-  const parsed = weeklyScheduleSchema.safeParse({
-    businessId: formData.get("businessId"),
-    staffId: formData.get("staffId"),
-    days: daysOfWeek.map((weekday) => ({
-      weekday,
-      isOpen: formData.get(`open-${weekday}`) === "on",
-      startTime: formData.get(`start-${weekday}`) ?? "",
-      endTime: formData.get(`end-${weekday}`) ?? "",
-    })),
-  });
+  const formValues = readFormData(formData, weeklyScheduleFields);
+  const parsed = weeklyScheduleSchema.safeParse(
+    formValues && {
+      businessId: formValues.businessId,
+      staffId: formValues.staffId,
+      days: daysOfWeek.map((weekday) => ({
+        weekday,
+        isOpen: formValues[`open-${weekday}`] === "on",
+        startTime: formValues[`start-${weekday}`] ?? "",
+        endTime: formValues[`end-${weekday}`] ?? "",
+      })),
+    },
+  );
 
   if (!parsed.success) {
     return {
@@ -127,7 +141,7 @@ export async function saveWeeklyScheduleAction(
     revalidatePath("/inicio");
     return { error: null, success: "Horarios guardados correctamente." };
   } catch (error) {
-    console.error("No se pudieron guardar los horarios.", error);
+    logServerError("No se pudieron guardar los horarios.", error);
     return {
       error: "No pudimos guardar los horarios. Inténtalo de nuevo.",
       success: null,

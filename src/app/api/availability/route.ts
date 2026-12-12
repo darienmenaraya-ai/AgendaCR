@@ -1,10 +1,12 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { connection } from "next/server";
 import { z } from "zod";
 
 import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { checkRateLimit, getRequestIdentifier } from "@/lib/rate-limit";
+import { readSearchParams } from "@/lib/untrusted-input";
 
-const availabilityQuerySchema = z.object({
+const availabilityQuerySchema = z.strictObject({
   businessId: z.uuid(),
   serviceId: z.uuid(),
   date: z.iso.date(),
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
       );
     }
   } catch (error) {
-    console.error("No se pudo comprobar el límite de disponibilidad.", error);
+    logServerError("No se pudo comprobar el límite de disponibilidad.", error);
     return Response.json(
       { error: "No podemos consultar horarios en este momento." },
       { status: 503 },
@@ -41,11 +43,9 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const parsed = availabilityQuerySchema.safeParse({
-    businessId: url.searchParams.get("businessId"),
-    serviceId: url.searchParams.get("serviceId"),
-    date: url.searchParams.get("date"),
-  });
+  const parsed = availabilityQuerySchema.safeParse(
+    readSearchParams(url.searchParams),
+  );
 
   if (!parsed.success) {
     return Response.json(
@@ -77,19 +77,30 @@ export async function GET(request: Request) {
         { status: 422 },
       );
     }
+    if (result.status === "booking-window-exceeded") {
+      return Response.json(
+        {
+          error: `Este negocio permite reservar hasta ${result.maximumBookingAdvanceDays} días de anticipación.`,
+        },
+        { status: 422 },
+      );
+    }
 
-    return Response.json({
-      date: parsed.data.date,
-      timeZone: result.timeZone,
-      slots: result.slots.map(({ staffId, staffName, startsAt, endsAt }) => ({
-        staffId,
-        staffName,
-        startsAt: startsAt.toISOString(),
-        endsAt: endsAt.toISOString(),
-      })),
-    });
+    return Response.json(
+      {
+        date: parsed.data.date,
+        timeZone: result.timeZone,
+        slots: result.slots.map(({ staffId, staffName, startsAt, endsAt }) => ({
+          staffId,
+          staffName,
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
-    console.error("No se pudo calcular la disponibilidad.", error);
+    logServerError("No se pudo calcular la disponibilidad.", error);
     return Response.json(
       { error: "No pudimos consultar los horarios disponibles." },
       { status: 500 },

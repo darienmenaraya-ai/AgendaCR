@@ -1,10 +1,12 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { findAvailableSlotsForService } from "@/features/availability/queries";
 import { getLocalDateForInstant } from "@/features/availability/availability";
+import { canRequestBusinessAppointment } from "@/features/appointments/booking-authorization";
 import {
   sendAppointmentRequestNotifications,
   sendAppointmentRescheduledNotifications,
@@ -18,7 +20,8 @@ import {
   updateAppointmentStatusSchema,
 } from "@/features/appointments/schemas";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { hasPostgresCode } from "@/lib/postgres-errors";
+import { readFormData } from "@/lib/untrusted-input";
+import { hasPostgresCode, hasPostgresConstraint } from "@/lib/postgres-errors";
 import { notifyWaitlistForReleasedSlot } from "@/features/waitlist/notifications";
 import {
   calculatePromotionDiscount,
@@ -39,9 +42,7 @@ export async function createAppointmentAction(
   _previousState: AppointmentActionState,
   formData: FormData,
 ): Promise<AppointmentActionState> {
-  const parsed = createAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createAppointmentSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {
@@ -77,22 +78,54 @@ export async function createAppointmentAction(
 
     const startsAt = new Date(parsed.data.startsAt);
     const { db } = await import("@/db");
-    const { businesses, user } = await import("@/db/schema");
-    const { eq } = await import("drizzle-orm");
+    const { businesses, staff, user } = await import("@/db/schema");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({
         id: businesses.id,
+        ownerId: businesses.ownerId,
         name: businesses.name,
         timezone: businesses.timezone,
         ownerEmail: user.email,
       })
       .from(businesses)
       .innerJoin(user, eq(businesses.ownerId, user.id))
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
 
     if (!business) {
       return { error: "No encontramos ese negocio.", success: null };
+    }
+
+    const [staffMembership] = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(
+        and(
+          eq(staff.businessId, business.id),
+          eq(staff.userId, session.user.id),
+          eq(staff.active, true),
+        ),
+      )
+      .limit(1);
+
+    if (
+      !canRequestBusinessAppointment({
+        userId: session.user.id,
+        businessOwnerId: business.ownerId,
+        isActiveStaffMember: Boolean(staffMembership),
+      })
+    ) {
+      return {
+        error:
+          "No puedes solicitar una cita en un negocio que administras o donde trabajas.",
+        success: null,
+      };
     }
 
     const localDate = getLocalDateForInstant(startsAt, business.timezone);
@@ -110,6 +143,12 @@ export async function createAppointmentAction(
     });
 
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite reservar hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return { error: "El servicio ya no está disponible.", success: null };
     }
 
@@ -126,9 +165,7 @@ export async function createAppointmentAction(
       };
     }
 
-    const { appointments, promotions, services, staff } =
-      await import("@/db/schema");
-    const { and } = await import("drizzle-orm");
+    const { appointments, promotions, services } = await import("@/db/schema");
     const [appointmentDetails] = await db
       .select({
         serviceName: services.name,
@@ -248,6 +285,13 @@ export async function createAppointmentAction(
       success: `Solicitud enviada. El negocio debe confirmar tu cita. Total registrado: ${new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC", maximumFractionDigits: 0 }).format(totalPriceCrc)}.`,
     };
   } catch (error) {
+    if (hasPostgresConstraint(error, "appointments_client_active_limit")) {
+      return {
+        error:
+          "Ya tienes 20 citas futuras activas. Cancela una cita antes de reservar otra.",
+        success: null,
+      };
+    }
     if (hasPostgresCode(error, "23P01")) {
       return {
         error: "Ese horario acaba de ser reservado. Elige otro espacio.",
@@ -255,7 +299,7 @@ export async function createAppointmentAction(
       };
     }
 
-    console.error("No se pudo crear la cita.", error);
+    logServerError("No se pudo crear la cita.", error);
     return {
       error: "No pudimos enviar la solicitud. Inténtalo de nuevo.",
       success: null,
@@ -268,7 +312,7 @@ export async function updateAppointmentStatusAction(
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
   const parsed = updateAppointmentStatusSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return { error: "No pudimos actualizar esta cita.", success: null };
@@ -385,7 +429,10 @@ export async function updateAppointmentStatusAction(
           }
         }
       } catch (error) {
-        console.error("No se pudo preparar la notificación de la cita.", error);
+        logServerError(
+          "No se pudo preparar la notificación de la cita.",
+          error,
+        );
       }
     }
 
@@ -395,7 +442,7 @@ export async function updateAppointmentStatusAction(
       success: appointmentStatusMessage(parsed.data.status),
     };
   } catch (error) {
-    console.error("No se pudo actualizar el estado de la cita.", error);
+    logServerError("No se pudo actualizar el estado de la cita.", error);
     return {
       error: "No pudimos actualizar la cita. Inténtalo de nuevo.",
       success: null,
@@ -422,9 +469,7 @@ export async function cancelMyAppointmentAction(
   _previousState: AppointmentStatusActionState,
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
-  const parsed = cancelMyAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = cancelMyAppointmentSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos cancelar esta cita.", success: null };
   }
@@ -435,6 +480,20 @@ export async function cancelMyAppointmentAction(
     if (!session) {
       return {
         error: "Tu sesión terminó. Inicia sesión de nuevo.",
+        success: null,
+      };
+    }
+
+    const limit = await checkRateLimit({
+      scope: "cancel-appointment",
+      identifier: session.user.id,
+      maximum: 10,
+      windowSeconds: 600,
+    });
+    if (!limit.allowed) {
+      return {
+        error:
+          "Hiciste varias solicitudes de cancelación. Espera unos minutos e inténtalo de nuevo.",
         success: null,
       };
     }
@@ -524,7 +583,7 @@ export async function cancelMyAppointmentAction(
         });
       }
     } catch (error) {
-      console.error(
+      logServerError(
         "No se pudo preparar la notificación de cancelación.",
         error,
       );
@@ -533,7 +592,7 @@ export async function cancelMyAppointmentAction(
     revalidatePath("/inicio");
     return { error: null, success: "Tu cita fue cancelada." };
   } catch (error) {
-    console.error("No se pudo cancelar la cita del cliente.", error);
+    logServerError("No se pudo cancelar la cita del cliente.", error);
     return {
       error: "No pudimos cancelar la cita. Inténtalo de nuevo.",
       success: null,
@@ -546,7 +605,7 @@ export async function rescheduleMyAppointmentAction(
   formData: FormData,
 ): Promise<AppointmentStatusActionState> {
   const parsed = rescheduleMyAppointmentSchema.safeParse(
-    Object.fromEntries(formData.entries()),
+    readFormData(formData),
   );
   if (!parsed.success) {
     return {
@@ -637,6 +696,12 @@ export async function rescheduleMyAppointmentAction(
       date: localDate,
     });
     if (availability.status !== "ok") {
+      if (availability.status === "booking-window-exceeded") {
+        return {
+          error: `Este negocio permite reservar hasta ${availability.maximumBookingAdvanceDays} días de anticipación.`,
+          success: null,
+        };
+      }
       return { error: "El servicio ya no está disponible.", success: null };
     }
     const selectedSlot = availability.slots.find(
@@ -704,7 +769,7 @@ export async function rescheduleMyAppointmentAction(
         success: null,
       };
     }
-    console.error("No se pudo reprogramar la cita.", error);
+    logServerError("No se pudo reprogramar la cita.", error);
     return {
       error: "No pudimos reprogramar la cita. Inténtalo de nuevo.",
       success: null,

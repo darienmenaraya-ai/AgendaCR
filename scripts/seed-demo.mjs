@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { neon } from "@neondatabase/serverless";
+import { sameNeonEndpoint } from "./neon-endpoint.mjs";
 
 config({ path: ".env.local" });
 
@@ -13,12 +14,7 @@ if (!demoUrl) {
   throw new Error("Falta DATABASE_DEMO_URL en .env.local.");
 }
 
-const demoHost = new URL(demoUrl).hostname.replace("-pooler", "");
-if (
-  protectedUrls.some(
-    (url) => new URL(url).hostname.replace("-pooler", "") === demoHost,
-  )
-) {
+if (protectedUrls.some((url) => sameNeonEndpoint(url, demoUrl))) {
   throw new Error(
     "La URL demo comparte endpoint con producci\u00f3n o pruebas. No se insertaron datos.",
   );

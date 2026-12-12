@@ -20,6 +20,43 @@ test("la página principal ofrece acceso claro a registro e inicio de sesión", 
   );
 });
 
+test("las páginas públicas incluyen cabeceras HTTP de seguridad", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    Object.defineProperty(window, "__cspViolations", {
+      value: violations,
+      configurable: false,
+    });
+    document.addEventListener("securitypolicyviolation", (event) => {
+      violations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+
+  const response = await page.goto("/");
+  expect(response).not.toBeNull();
+
+  const headers = response?.headers();
+  expect(headers?.["x-content-type-options"]).toBe("nosniff");
+  expect(headers?.["x-frame-options"]).toBe("DENY");
+  expect(headers?.["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers?.["permissions-policy"]).toContain("camera=()");
+  expect(headers?.["permissions-policy"]).toContain("microphone=()");
+
+  const contentSecurityPolicy = headers?.["content-security-policy"];
+  expect(contentSecurityPolicy).toContain("default-src 'self'");
+  expect(contentSecurityPolicy).toContain("object-src 'none'");
+  expect(contentSecurityPolicy).toContain("base-uri 'self'");
+  expect(contentSecurityPolicy).toContain("form-action 'self'");
+  expect(contentSecurityPolicy).toContain("frame-ancestors 'none'");
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __cspViolations?: string[] }).__cspViolations,
+    ),
+  ).toEqual([]);
+});
+
 test("los formularios de acceso tienen campos con etiquetas accesibles", async ({
   page,
 }) => {
@@ -73,7 +110,7 @@ test("las páginas públicas y de acceso no desbordan el ancho de pantalla", asy
   }
 });
 
-test("muestra instrucciones de verificación después del registro", async ({
+test("muestra una respuesta genérica después del registro", async ({
   page,
 }) => {
   await page.route("**/api/auth/sign-up/email", (route) =>
@@ -97,14 +134,14 @@ test("muestra instrucciones de verificación después del registro", async ({
   await page.goto("/registro");
   await page.getByLabel("Nombre completo").fill("Cliente de prueba");
   await page.getByLabel("Correo electrónico").fill("verification@example.com");
-  await page.getByLabel("Contraseña").fill("ClaveSegura123");
+  await page.getByLabel("Contraseña").fill("ClaveSegura12345");
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Revisa tu correo" }),
+    page.getByRole("heading", { name: "Solicitud procesada" }),
   ).toBeVisible();
   await expect(page.getByRole("status")).toContainText(
-    "El enlace vence en una hora.",
+    "Si se creó una cuenta, ya puedes iniciar sesión con esos datos.",
   );
   await expect(
     page.getByRole("link", { name: "Ir a iniciar sesión" }),
@@ -127,7 +164,7 @@ test("explica el enlace nuevo al iniciar sesión con correo sin verificar", asyn
 
   await page.goto("/iniciar-sesion");
   await page.getByLabel("Correo electrónico").fill("verification@example.com");
-  await page.getByLabel("Contraseña").fill("ClaveSegura123");
+  await page.getByLabel("Contraseña").fill("ClaveSegura12345");
   await page.getByRole("button", { name: "Entrar a mi cuenta" }).click();
 
   await expect(page.locator("form p[role='alert']")).toContainText(

@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
@@ -7,8 +8,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { bookingPolicySchema } from "@/features/businesses/booking-policy-schema";
+import { readFormData } from "@/lib/untrusted-input";
 
-const createBusinessSchema = z.object({
+const createBusinessSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -40,9 +42,7 @@ export async function createBusinessAction(
   _previousState: CreateBusinessState,
   formData: FormData,
 ): Promise<CreateBusinessState> {
-  const parsed = createBusinessSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createBusinessSchema.safeParse(readFormData(formData));
 
   if (!parsed.success) {
     return {
@@ -88,7 +88,7 @@ export async function createBusinessAction(
       }),
     ]);
   } catch (error) {
-    console.error("No se pudo crear el negocio.", error);
+    logServerError("No se pudo crear el negocio.", error);
     return {
       error:
         "No pudimos guardar tu negocio. Inténtalo de nuevo en unos minutos.",
@@ -107,9 +107,7 @@ export async function updateBusinessAction(
   _previousState: UpdateBusinessState,
   formData: FormData,
 ): Promise<UpdateBusinessState> {
-  const parsed = updateBusinessSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updateBusinessSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa los datos del negocio.",
@@ -129,7 +127,7 @@ export async function updateBusinessAction(
 
     const { db } = await import("@/db");
     const { businesses } = await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const updated = await db
       .update(businesses)
       .set({
@@ -137,12 +135,14 @@ export async function updateBusinessAction(
         phone: parsed.data.phone,
         whatsapp: parsed.data.whatsapp,
         minimumBookingNoticeMinutes: parsed.data.minimumBookingNoticeMinutes,
+        maximumBookingAdvanceDays: parsed.data.maximumBookingAdvanceDays,
         cancellationWindowHours: parsed.data.cancellationWindowHours,
       })
       .where(
         and(
           eq(businesses.id, parsed.data.businessId),
           eq(businesses.ownerId, session.user.id),
+          isNull(businesses.archivedAt),
         ),
       )
       .returning({ id: businesses.id, slug: businesses.slug });
@@ -158,7 +158,7 @@ export async function updateBusinessAction(
     revalidatePath(`/${updated[0].slug}`);
     return { error: null, success: "Datos del negocio actualizados." };
   } catch (error) {
-    console.error("No se pudieron actualizar los datos del negocio.", error);
+    logServerError("No se pudieron actualizar los datos del negocio.", error);
     return {
       error: "No pudimos guardar los cambios. Inténtalo de nuevo.",
       success: null,
@@ -171,7 +171,7 @@ export type BusinessFavoriteState = {
   isFavorite: boolean;
 };
 
-const toggleBusinessFavoriteSchema = z.object({
+const toggleBusinessFavoriteSchema = z.strictObject({
   businessId: z.uuid(),
   intent: z.enum(["add", "remove"]),
 });
@@ -180,9 +180,7 @@ export async function toggleBusinessFavoriteAction(
   previousState: BusinessFavoriteState,
   formData: FormData,
 ): Promise<BusinessFavoriteState> {
-  const parsed = toggleBusinessFavoriteSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = toggleBusinessFavoriteSchema.safeParse(readFormData(formData));
   if (!parsed.success) return previousState;
 
   try {
@@ -212,11 +210,16 @@ export async function toggleBusinessFavoriteAction(
     const { db } = await import("@/db");
     const { businesses, businessFavorites, services } =
       await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({ id: businesses.id })
       .from(businesses)
-      .where(eq(businesses.id, parsed.data.businessId))
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          isNull(businesses.archivedAt),
+        ),
+      )
       .limit(1);
 
     if (!business) {
@@ -260,7 +263,7 @@ export async function toggleBusinessFavoriteAction(
     revalidatePath("/favoritos");
     return { error: null, isFavorite: parsed.data.intent === "add" };
   } catch (error) {
-    console.error("No se pudo actualizar el negocio favorito.", error);
+    logServerError("No se pudo actualizar el negocio favorito.", error);
     return {
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
       isFavorite: previousState.isFavorite,

@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -11,6 +12,7 @@ import {
   deleteTimeOffSchema,
 } from "@/features/time-off/schemas";
 import { hasPostgresCode } from "@/lib/postgres-errors";
+import { readFormData } from "@/lib/untrusted-input";
 
 export type TimeOffActionState = {
   error: string | null;
@@ -21,9 +23,7 @@ export async function createTimeOffAction(
   _previousState: TimeOffActionState,
   formData: FormData,
 ): Promise<TimeOffActionState> {
-  const parsed = createTimeOffSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createTimeOffSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error:
@@ -180,7 +180,7 @@ export async function createTimeOffAction(
         success: null,
       };
     }
-    console.error("No se pudo guardar la ausencia.", error);
+    logServerError("No se pudo guardar la ausencia.", error);
     return {
       error: "No pudimos guardar la ausencia. Inténtalo de nuevo.",
       success: null,
@@ -192,9 +192,7 @@ export async function deleteTimeOffAction(
   _previousState: TimeOffActionState,
   formData: FormData,
 ): Promise<TimeOffActionState> {
-  const parsed = deleteTimeOffSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = deleteTimeOffSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos eliminar esta ausencia.", success: null };
   }
@@ -279,7 +277,7 @@ export async function deleteTimeOffAction(
     revalidatePath("/inicio");
     return { error: null, success: "Ausencia eliminada." };
   } catch (error) {
-    console.error("No se pudo eliminar la ausencia.", error);
+    logServerError("No se pudo eliminar la ausencia.", error);
     return {
       error: "No pudimos eliminar la ausencia. Inténtalo de nuevo.",
       success: null,

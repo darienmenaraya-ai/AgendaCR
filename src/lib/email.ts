@@ -1,3 +1,7 @@
+import { logServerError } from "./safe-error-log";
+import "server-only";
+
+import { getAppBaseUrl } from "./app-url";
 import { randomUUID } from "node:crypto";
 
 type AppointmentEmailContext = {
@@ -240,8 +244,8 @@ export async function sendAppointmentRescheduledNotifications({
 
 export async function sendAppointmentReminderNotification(
   context: AppointmentEmailContext & { clientEmail: string },
-): Promise<void> {
-  await sendSafely({
+): Promise<boolean> {
+  return sendSafely({
     to: context.clientEmail,
     subject: `Recordatorio de tu cita · ${context.businessName}`,
     idempotencyKey: `appointment/${context.appointmentId}/reminder/24h/client`,
@@ -305,7 +309,7 @@ async function sendSafely(
   try {
     return await sendTransactionalEmail(message);
   } catch (error) {
-    console.error(
+    logServerError(
       "No se pudo enviar una notificación de cita por correo.",
       error,
     );
@@ -342,7 +346,7 @@ async function sendTransactionalEmail({
     body: JSON.stringify({
       from,
       to: [to],
-      subject,
+      subject: sanitizeEmailSubject(subject),
       html: renderEmailHtml(heading, introduction, details),
       text: renderEmailText(heading, introduction, details),
     }),
@@ -362,10 +366,11 @@ function renderEmailHtml(
   details: EmailDetail[],
 ): string {
   const rows = details
-    .map(
-      ({ label, value, href }) =>
-        `<tr><th align="left" style="padding:10px 12px;color:#52645d;font-size:13px;font-weight:500">${escapeHtml(label)}</th><td align="right" style="padding:10px 12px;color:#172b27;font-size:13px;font-weight:600;overflow-wrap:anywhere">${href ? `<a href="${escapeHtml(href)}" style="color:#1e5949">Abrir invitación</a>` : escapeHtml(value)}</td></tr>`,
-    )
+    .map(({ label, value, href }) => {
+      const safeHref = href ? getSafeEmailHref(href) : null;
+      const safeValue = href && !safeHref ? "Enlace no disponible" : value;
+      return `<tr><th align="left" style="padding:10px 12px;color:#52645d;font-size:13px;font-weight:500">${escapeHtml(label)}</th><td align="right" style="padding:10px 12px;color:#172b27;font-size:13px;font-weight:600;overflow-wrap:anywhere">${safeHref ? `<a href="${escapeHtml(safeHref)}" style="color:#1e5949">Abrir invitación</a>` : escapeHtml(safeValue)}</td></tr>`;
+    })
     .join("");
 
   return `<div style="margin:0;background:#f7f8f5;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#172b27"><div style="max-width:560px;margin:0 auto;border:1px solid #e2eae4;border-radius:18px;background:#fff;padding:28px"><p style="margin:0;color:#34735e;font-size:12px;font-weight:700;letter-spacing:2px">AGENDA CR</p><h1 style="margin:18px 0 10px;font-size:24px;line-height:1.3">${escapeHtml(heading)}</h1><p style="margin:0;color:#52645d;font-size:15px;line-height:1.7">${escapeHtml(introduction)}</p><table role="presentation" style="width:100%;margin-top:22px;border-collapse:collapse">${rows}</table><p style="margin:24px 0 0;border-top:1px solid #edf1ed;padding-top:16px;color:#52645d;font-size:12px">Este mensaje fue enviado por AgendaCR.</p></div></div>`;
@@ -381,7 +386,11 @@ function renderEmailText(
     "",
     introduction,
     "",
-    ...details.map(({ label, value }) => `${label}: ${value}`),
+    ...details.map(({ label, value, href }) => {
+      const safeValue =
+        href && !getSafeEmailHref(href) ? "Enlace no disponible" : value;
+      return `${label}: ${safeValue}`;
+    }),
     "",
     "Este mensaje fue enviado por AgendaCR.",
   ].join("\n");
@@ -410,4 +419,27 @@ function escapeHtml(value: string): string {
         return "&#39;";
     }
   });
+}
+
+function getSafeEmailHref(value: string): string | null {
+  try {
+    const baseUrl = getAppBaseUrl();
+    const base = new URL(baseUrl);
+    const href = new URL(value, base);
+    if (
+      !["http:", "https:"].includes(href.protocol) ||
+      href.origin !== base.origin ||
+      href.username ||
+      href.password
+    ) {
+      return null;
+    }
+    return href.toString();
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeEmailSubject(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 }

@@ -34,7 +34,7 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
 ## Requisitos
 
-- Node.js 20.9 o superior
+- Node.js 24.x (la versión fijada por este repositorio)
 - npm
 - Una base PostgreSQL en Neon
 
@@ -81,7 +81,7 @@ AgendaCR es una plataforma de reservas para negocios de servicios en Costa Rica.
 
 ## Base de demostración y datos ficticios
 
-La versión pública del portafolio debe usar una base Neon nueva y exclusiva. Crea un proyecto vacío para demo; no lo hagas como una rama que copie los datos de producción. En `.env.local`, pega la conexión directa (sin pooling) en `DATABASE_DEMO_URL`. Para correr la app localmente, usa en `DATABASE_URL` la conexión agrupada (pooling activado) del mismo proyecto demo. El comando de migración comprueba que el endpoint sea distinto de producción y pruebas, y guarda su registro en el esquema `drizzle_demo`.
+La versión pública del portafolio usa una base Neon exclusiva, separada de tus datos actuales. En `.env.local`, `DATABASE_DEMO_URL` contiene la conexión directa con permisos de migración y `DATABASE_DEMO_RUNTIME_URL` la conexión agrupada de la aplicación usando el rol limitado `agendacr_runtime`. Las migraciones comprueban que el endpoint demo no sea el de producción ni el de pruebas y registran su historial en el esquema `drizzle_demo`.
 
 Aplica el esquema y carga el negocio de muestra:
 
@@ -92,7 +92,17 @@ npm run db:seed:demo
 
 El sembrado es repetible y solo usa `DATABASE_DEMO_URL`. Crea siete negocios ficticios: Estudio Brisa, Loto Estética, Clínica Sonrisa, Canchas Horizonte, Ruta Verde Taller, Amanecer Yoga y Patitas Veterinaria. Cada uno incluye servicios con precios de ejemplo, profesionales, horarios, citas pasadas, reseñas en cantidades y calificaciones variadas (máximo ocho por negocio) y una promoción. Sus enlaces son `/agendacr-demo-estudio-brisa`, `/agendacr-demo-loto-estetica`, `/agendacr-demo-clinica-sonrisa`, `/agendacr-demo-canchas-horizonte`, `/agendacr-demo-ruta-verde`, `/agendacr-demo-amanecer-yoga` y `/agendacr-demo-patitas-veterinaria`. Los perfiles usan direcciones `.invalid`, no tienen contraseñas ni cuentas de acceso y no contienen datos reales.
 
-Para Vercel, configura `DATABASE_URL` con la conexión agrupada del proyecto demo y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción o pruebas. La aplicación pública permite recorrer el directorio y el perfil; las reservas siguen requiriendo una cuenta de cliente.
+Para Vercel, configura `DATABASE_URL` con el valor de `DATABASE_DEMO_RUNTIME_URL` y un `BETTER_AUTH_SECRET` nuevo para ese despliegue. No configures allí las URLs de producción, migración o pruebas. Los visitantes pueden registrarse, administrar negocios y reservar citas; el contenido inicial es ficticio.
+
+### Alcance de la demo de portafolio
+
+AgendaCR se publicará con la URL `*.vercel.app`; no necesita dominio propio. Resend y el asistente de IA quedan fuera de esta entrega: no agregues `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni `AI_API_KEY` a Vercel. El registro y las reservas funcionan sin correo; las invitaciones se pueden compartir desde el panel. Sin `AI_API_KEY`, el asistente no aparece y no genera consumo de API. La demo usa únicamente la base Neon separada y los datos ficticios descritos arriba.
+
+Para la configuración inicial de Vercel, usa **Node.js 24.x**. En los entornos **Production** y **Preview**, configura `DATABASE_URL` con la conexión agrupada del proyecto Neon Demo y `BETTER_AUTH_URL` con la URL `vercel.app` de producción. Configura un `BETTER_AUTH_SECRET` estable para Preview y otro distinto para Production. No agregues las URLs de AgendaCR principal, migraciones, pruebas ni la clave de OpenAI.
+
+Antes de configurar Vercel, ejecuta `npm run deploy:check` en la terminal de VS Code. Es una comprobación de solo lectura que conecta con `DATABASE_DEMO_RUNTIME_URL` y confirma el rol de permisos limitados, la separación de ramas, los negocios ficticios y las protecciones SQL. La comprobación no muestra las URLs ni cambia datos; si algo falta, indica qué configuración revisar.
+
+Activa **Automatically expose System Environment Variables** en la configuración de Vercel. AgendaCR usa los hosts del despliegue que Vercel asigna para construir enlaces correctos en previews y permitir Better Auth solo desde el URL exacto del despliegue y el host de producción configurado. No se confía en cualquier subdominio `vercel.app`. Los despliegues Preview y Production usan la base Neon Demo; crea y prueba datos ficticios únicamente en esa base. Cambiar variables de entorno requiere crear un nuevo despliegue.
 
 ## Flujo disponible
 
@@ -152,7 +162,7 @@ flowchart TD
 - Los servicios se desactivan para conservar el historial relacionado con citas anteriores.
 - `npm run email:test` comprueba la API de Resend con `onboarding@resend.dev` y `delivered@resend.dev`. Es una simulación para desarrollo; no envía mensajes a clientes ni verifica una cuenta real.
 - Las notificaciones de solicitud, confirmación, cancelación y reprogramación usan Resend si se configuran `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. Si faltan, las citas siguen funcionando sin enviar correos.
-- El recordatorio automático se ejecuta cada hora en Vercel y busca citas confirmadas para dentro de 24 horas. Configura `CRON_SECRET` en Vercel para proteger el endpoint del cron.
+- Los recordatorios por correo requieren Resend. La demo de portafolio no programa el cron ni envía correos; así evita ejecuciones inútiles sin `RESEND_API_KEY` y `RESEND_FROM_EMAIL`. El endpoint conserva su autorización para una futura activación.
 - Al configurar `RESEND_API_KEY` y `RESEND_FROM_EMAIL`, Better Auth exige verificar el correo al registrarse y vuelve a solicitar un enlace si una persona intenta iniciar sesión sin verificarlo. El enlace vence en una hora y, al abrirlo, la cuenta inicia sesión automáticamente. Sin las credenciales de Resend, la verificación queda desactivada para que el desarrollo local siga funcionando. Para enviar invitaciones del equipo, configura esas mismas variables; si faltan, el enlace se puede compartir manualmente.
 
 - El texto secundario del tema mantiene contraste suficiente sobre superficies claras, los cambios de disponibilidad se anuncian a lectores de pantalla y el calendario usa una lista semanal en pantallas estrechas.
@@ -188,19 +198,20 @@ La primera vez, instala el navegador de pruebas con `npx playwright install chro
 
 ## Variables de entorno
 
-| Variable                | Requerida             | Descripción                                                                             |
-| ----------------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Sí                    | Cadena agrupada de Neon para la aplicación                                              |
-| `DATABASE_URL_UNPOOLED` | Sí                    | Cadena directa de Neon para las migraciones de Drizzle                                  |
-| `DATABASE_TEST_URL`     | Solo pruebas DB       | Cadena de una rama Neon aislada para `npm run test:db`                                  |
-| `DATABASE_DEMO_URL`     | Solo preparación demo | Conexión directa a un proyecto Neon vacío, usada por `db:migrate:demo` y `db:seed:demo` |
-| `BETTER_AUTH_SECRET`    | Sí                    | Clave aleatoria de al menos 32 caracteres                                               |
-| `BETTER_AUTH_URL`       | Sí                    | URL base de la aplicación; localmente `http://localhost:3000`                           |
-| `APP_TIMEZONE`          | No                    | Zona horaria predeterminada, `America/Costa_Rica`                                       |
-| `RESEND_API_KEY`        | No                    | Clave de Resend para notificaciones de citas                                            |
-| `RESEND_FROM_EMAIL`     | No                    | Remitente autorizado en Resend, por ejemplo `AgendaCR <citas@tu-dominio.com>`           |
-| `CRON_SECRET`           | No                    | Secreto aleatorio para autenticar el cron de recordatorios                              |
-| `AI_API_KEY`            | No                    | Clave de API de OpenAI para el asistente de reservas                                    |
-| `AI_MODEL`              | No                    | Modelo de OpenAI; por defecto `gpt-4.1-mini`                                            |
+| Variable                    | Requerida             | Descripción                                                                           |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Sí                    | Conexión agrupada de aplicación con `agendacr_runtime`                                |
+| `DATABASE_URL_UNPOOLED`     | Sí                    | Conexión directa con `neondb_owner`, solo para migraciones de Drizzle                 |
+| `DATABASE_TEST_URL`         | Solo pruebas DB       | Conexión de una rama Neon aislada para `npm run test:db`                              |
+| `DATABASE_DEMO_URL`         | Solo preparación demo | Conexión directa de migraciones y carga de datos demo                                 |
+| `DATABASE_DEMO_RUNTIME_URL` | Solo Vercel demo      | Conexión agrupada de AgendaCR Demo para copiar como `DATABASE_URL` en Vercel          |
+| `BETTER_AUTH_SECRET`        | Sí                    | Clave aleatoria de al menos 32 caracteres                                             |
+| `BETTER_AUTH_URL`           | Sí                    | URL base de la aplicación; localmente `http://localhost:3000`                         |
+| `APP_TIMEZONE`              | No                    | Zona horaria predeterminada, `America/Costa_Rica`                                     |
+| `RESEND_API_KEY`            | No                    | Clave de Resend para notificaciones de citas                                          |
+| `RESEND_FROM_EMAIL`         | No                    | Remitente autorizado en Resend                                                        |
+| `CRON_SECRET`               | No                    | Secreto para autenticar el cron de recordatorios, desactivado en el despliegue actual |
+| `AI_API_KEY`                | No                    | Clave de API para habilitar el asistente de reservas                                  |
+| `AI_MODEL`                  | No                    | Modelo de IA opcional                                                                 |
 
-El asistente de reservas aparece en los perfiles públicos cuando la persona inició sesión y `AI_API_KEY` está configurada. Usa el servicio y la fecha elegidos para consultar disponibilidad, sugiere horarios confirmados por AgendaCR y nunca crea ni confirma citas. La solicitud final sigue pasando por el formulario y las validaciones habituales. Las consultas se limitan a 8 cada 10 minutos y 20 al día por cuenta, además de 60 cada 24 horas para todo el proyecto; cada respuesta se limita a 350 tokens. Para activarlo, crea una clave de API de OpenAI (la clave de Resend es solo para correos) y agrega `AI_API_KEY=...` a `.env.local`. Opcionalmente, configura `AI_MODEL`.
+El asistente de reservas es opcional y queda desactivado en la demo de portafolio para evitar consumo de API. No configures `AI_API_KEY` ni `AI_MODEL` en Vercel. Si en el futuro decides activarlo, requiere una clave con cuota disponible y aplicará los límites de solicitudes documentados en el código.

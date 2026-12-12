@@ -1,4 +1,5 @@
 "use server";
+import { logServerError } from "@/lib/safe-error-log";
 
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
@@ -14,6 +15,8 @@ import {
 } from "@/features/staff/schemas";
 import { sendStaffInvitationNotification } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { readFormData } from "@/lib/untrusted-input";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 export type InvitationActionState = {
   error: string | null;
@@ -30,9 +33,7 @@ export async function updateStaffServiceAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = updateStaffServiceSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = updateStaffServiceSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos actualizar el servicio.", success: null };
   }
@@ -104,7 +105,7 @@ export async function updateStaffServiceAction(
     revalidatePath("/inicio");
     return { error: null, success: "Servicios del profesional actualizados." };
   } catch (error) {
-    console.error("No se pudo actualizar el servicio del profesional.", error);
+    logServerError("No se pudo actualizar el servicio del profesional.", error);
     return {
       error:
         "No pudimos actualizar el servicio. Revisa si tiene citas asignadas.",
@@ -117,9 +118,7 @@ export async function createStaffInvitationAction(
   _previousState: InvitationActionState,
   formData: FormData,
 ): Promise<InvitationActionState> {
-  const parsed = createStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = createStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Revisa el correo ingresado.",
@@ -127,9 +126,14 @@ export async function createStaffInvitationAction(
     };
   }
 
-  const baseURL = process.env.BETTER_AUTH_URL;
-  if (!baseURL) {
-    return { error: "BETTER_AUTH_URL no está configurada.", inviteUrl: null };
+  let baseURL: string;
+  try {
+    baseURL = getAppBaseUrl();
+  } catch {
+    return {
+      error: "No pudimos determinar la URL segura de esta invitación.",
+      inviteUrl: null,
+    };
   }
 
   try {
@@ -244,7 +248,7 @@ export async function createStaffInvitationAction(
       emailStatus,
     };
   } catch (error) {
-    console.error("No se pudo crear la invitación de equipo.", error);
+    logServerError("No se pudo crear la invitación de equipo.", error);
     return {
       error: "No pudimos crear la invitación. Inténtalo de nuevo.",
       inviteUrl: null,
@@ -256,9 +260,7 @@ export async function revokeStaffInvitationAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = revokeStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = revokeStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "No pudimos revocar esta invitación.", success: null };
   }
@@ -304,7 +306,7 @@ export async function revokeStaffInvitationAction(
     revalidatePath("/inicio");
     return { error: null, success: "Invitación revocada." };
   } catch (error) {
-    console.error("No se pudo revocar la invitación.", error);
+    logServerError("No se pudo revocar la invitación.", error);
     return {
       error: "No pudimos revocar la invitación. Inténtalo de nuevo.",
       success: null,
@@ -316,9 +318,7 @@ export async function acceptStaffInvitationAction(
   _previousState: StaffActionState,
   formData: FormData,
 ): Promise<StaffActionState> {
-  const parsed = acceptStaffInvitationSchema.safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const parsed = acceptStaffInvitationSchema.safeParse(readFormData(formData));
   if (!parsed.success) {
     return { error: "El enlace de invitación no es válido.", success: null };
   }
@@ -408,7 +408,7 @@ export async function acceptStaffInvitationAction(
 
     revalidatePath("/inicio");
   } catch (error) {
-    console.error("No se pudo aceptar la invitación de equipo.", error);
+    logServerError("No se pudo aceptar la invitación de equipo.", error);
     return {
       error: "No pudimos aceptar la invitación. Inténtalo de nuevo.",
       success: null,

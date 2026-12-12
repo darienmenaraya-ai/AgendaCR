@@ -21,6 +21,7 @@ type ClientAppointment = {
   businessName: string;
   timeZone: string;
   cancellationWindowHours: number;
+  maximumBookingAdvanceDays: number;
   serviceName: string;
   professionalName: string;
   canRebook: boolean;
@@ -160,6 +161,9 @@ export function MyAppointments({
                     businessId={appointment.businessId}
                     serviceId={appointment.serviceId}
                     timeZone={appointment.timeZone}
+                    maximumBookingAdvanceDays={
+                      appointment.maximumBookingAdvanceDays
+                    }
                     initialDate={initialDate}
                   />
                 ) : appointment.status === "pending" ||

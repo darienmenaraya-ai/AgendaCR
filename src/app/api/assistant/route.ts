@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/safe-error-log";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { headers } from "next/headers";
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
       );
     }
   } catch (error) {
-    console.error("No se pudo comprobar el límite del asistente.", error);
+    logServerError("No se pudo comprobar el límite del asistente.", error);
     return Response.json(
       { error: "El asistente no está disponible en este momento." },
       { status: 503 },
@@ -138,6 +139,14 @@ export async function POST(request: Request) {
       date,
     });
     if (lookup.status !== "ok") {
+      if (lookup.status === "booking-window-exceeded") {
+        return Response.json(
+          {
+            error: `Este negocio permite reservar hasta ${lookup.maximumBookingAdvanceDays} días de anticipación.`,
+          },
+          { status: 422 },
+        );
+      }
       return Response.json(
         { error: "No pudimos consultar este servicio y su disponibilidad." },
         { status: 404 },
@@ -146,11 +155,11 @@ export async function POST(request: Request) {
 
     const { db } = await import("@/db");
     const { businesses, services } = await import("@/db/schema");
-    const { and, eq } = await import("drizzle-orm");
+    const { and, eq, isNull } = await import("drizzle-orm");
     const [business] = await db
       .select({ name: businesses.name })
       .from(businesses)
-      .where(eq(businesses.id, businessId))
+      .where(and(eq(businesses.id, businessId), isNull(businesses.archivedAt)))
       .limit(1);
     const [service] = await db
       .select({
@@ -194,9 +203,12 @@ export async function POST(request: Request) {
       providerOptions: { openai: { store: false } },
     });
 
-    return Response.json({ answer: result.text });
+    return Response.json(
+      { answer: result.text },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
-    console.error("Falló la respuesta del asistente de reservas.", error);
+    logServerError("Falló la respuesta del asistente de reservas.", error);
     return Response.json(
       {
         error: getAssistantErrorMessage(error),

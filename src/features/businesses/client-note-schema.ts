@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const updateBusinessClientNoteSchema = z.object({
+export const updateBusinessClientNoteSchema = z.strictObject({
   businessId: z.uuid(),
   clientId: z.uuid(),
   note: z

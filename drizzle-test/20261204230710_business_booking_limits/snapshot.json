@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3faccd5a-0767-4d78-8920-af05349d234c",
+  "prevIds": [
+    "e995ed19-5ad4-432d-a481-aa5129a47536"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "maximum_booking_advance_days"
+      ],
+      "writes": [
+        "s|col|public.businesses.maximum_booking_advance_days",
+        "n|col|public.businesses.maximum_booking_advance_days",
+        "e|col|public.businesses.maximum_booking_advance_days"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "businesses"
+      ],
+      "writes": [
+        "s|ck|public.businesses.businesses_maximum_booking_advance_range",
+        "n|ck|public.businesses.businesses_maximum_booking_advance_range",
+        "e|ck|public.businesses.businesses_maximum_booking_advance_range",
+        "n|con|public.businesses.businesses_maximum_booking_advance_range"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.businesses.maximum_booking_advance_days"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "maximum_booking_advance_days",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "180",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "businesses_maximum_booking_advance_range",
+        "value": "\"maximum_booking_advance_days\" between 1 and 180",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

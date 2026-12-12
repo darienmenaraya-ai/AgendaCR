@@ -11,6 +11,7 @@ import { validatePromotionAction } from "@/features/promotions/actions";
 import type { PromotionValidationState } from "@/features/promotions/schemas";
 import { BookingAssistant } from "@/features/ai-assistant/components/booking-assistant";
 import { WaitlistSignup } from "@/features/waitlist/components/waitlist-signup";
+import { addDaysToLocalDate } from "@/features/availability/availability";
 
 type PublicService = {
   id: string;
@@ -26,9 +27,11 @@ type AvailableSlot = {
   endsAt: string;
 };
 
-const availabilityResponseSchema = z.object({
+const availabilityResponseSchema = z.strictObject({
+  date: z.iso.date(),
+  timeZone: z.string(),
   slots: z.array(
-    z.object({
+    z.strictObject({
       staffId: z.uuid(),
       staffName: z.string(),
       startsAt: z.iso.datetime({ offset: true }),
@@ -53,6 +56,7 @@ export function BookingForm({
   services,
   timeZone,
   today,
+  maximumBookingAdvanceDays,
   assistantConfigured,
   initialServiceId,
   preferredStaffId: initialPreferredStaffId,
@@ -61,6 +65,7 @@ export function BookingForm({
   services: PublicService[];
   timeZone: string;
   today: string;
+  maximumBookingAdvanceDays: number;
   assistantConfigured: boolean;
   initialServiceId?: string;
   preferredStaffId?: string;
@@ -100,7 +105,13 @@ export function BookingForm({
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok) {
-          throw new Error("No pudimos consultar los espacios disponibles.");
+          const errorSchema = z.strictObject({ error: z.string() });
+          const parsedError = errorSchema.safeParse(body);
+          throw new Error(
+            parsedError.success
+              ? parsedError.data.error
+              : "No pudimos consultar los espacios disponibles.",
+          );
         }
         const parsed = availabilityResponseSchema.safeParse(body);
         if (!parsed.success) {
@@ -252,6 +263,7 @@ export function BookingForm({
           <input
             className="auth-input"
             min={today}
+            max={addDaysToLocalDate(today, maximumBookingAdvanceDays)}
             onChange={(event) => {
               setSelectedSlotKey("");
               setAvailabilityError(null);
@@ -262,6 +274,10 @@ export function BookingForm({
             type="date"
             value={date}
           />
+          <span className="block text-xs font-normal text-[#52645d]">
+            Puedes reservar hasta {maximumBookingAdvanceDays} dÃ­as de
+            anticipaciÃ³n.
+          </span>
         </label>
 
         {initialPreferredStaffId && (
@@ -378,7 +394,6 @@ export function BookingForm({
                     <input
                       checked={isSelected}
                       className="sr-only"
-                      name="slot"
                       onChange={() => setSelectedSlotKey(key)}
                       type="radio"
                       value={key}
@@ -406,11 +421,19 @@ export function BookingForm({
             <span className="font-normal text-[#52645d]">(opcional)</span>
           </span>
           <textarea
+            aria-describedby="booking-notes-privacy"
             className="auth-input h-24 resize-y py-3"
             maxLength={500}
             name="notes"
             placeholder="¿Hay algo que debamos saber?"
           />
+          <span
+            className="block text-xs font-normal text-[#8a5b18]"
+            id="booking-notes-privacy"
+          >
+            Escribe solo lo necesario para la cita. No incluyas datos médicos,
+            financieros ni otra información sensible.
+          </span>
         </label>
 
         {state.error && (
